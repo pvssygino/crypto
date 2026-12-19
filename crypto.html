@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoCrew — Private Wealth Crypto Desk</title>
+
+    <!-- Google Fonts: Playfair Display, Plus Jakarta Sans, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    },
+                    colors: {
+                        obsidian: '#09090B',
+                        anthracite: '#121216',
+                        elevated: '#18181E',
+                        bordeaux: {
+                            DEFAULT: '#7A1628',
+                            hover: '#941B31',
+                            deep: '#4D0D19'
+                        },
+                        gold: {
+                            DEFAULT: '#D4AF37',
+                            light: '#E5C76B',
+                            muted: '#9E822B'
+                        },
+                        ivory: '#F4F1EA',
+                        stonewarm: '#9A958C',
+                        profit: '#34A874',
+                        loss: '#D94B57'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Supabase JS v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --bg-obsidian: #09090B;
+            --bg-anthracite: #121216;
+            --bg-elevated: #18181E;
+            --gold: #D4AF37;
+            --gold-light: #E5C76B;
+            --bordeaux: #7A1628;
+            --ivory: #F4F1EA;
+            --stone: #9A958C;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-obsidian);
+            color: var(--ivory);
+        }
+
+        /* Motivo geometrico dorato quasi impercettibile nell'intestazione */
+        .header-pattern {
+            background-color: rgba(9, 9, 11, 0.94);
+            background-image:
+                linear-gradient(rgba(212, 175, 55, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(212, 175, 55, 0.045) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+
+        /* Superfici architettoniche con bordo dorato sottile */
+        .wealth-card {
+            background-color: var(--bg-anthracite);
+            border: 1px solid rgba(212, 175, 55, 0.18);
+            border-radius: 6px;
+            box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.75);
+        }
+
+        .wealth-card-elevated {
+            background-color: var(--bg-elevated);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            border-radius: 6px;
+        }
+
+        .wealth-input {
+            background-color: #0C0C10;
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            border-radius: 6px;
+            color: var(--ivory);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .wealth-input:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.35);
+        }
+
+        .num-mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Linea dorata animata sotto le schede di navigazione */
+        .tab-link {
+            position: relative;
+            color: var(--stone);
+            transition: color 0.2s ease;
+        }
+        .tab-link:hover {
+            color: var(--ivory);
+        }
+        .tab-link::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -1px;
+            height: 2px;
+            background: linear-gradient(90deg, #D4AF37, #E5C76B);
+            transform: scaleX(0);
+            transform-origin: center;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .tab-link.active {
+            color: var(--gold-light);
+        }
+        .tab-link.active::after {
+            transform: scaleX(1);
+        }
+
+        /* Scrollbar sobria */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #09090B; }
+        ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.28); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 55, 0.48); }
+
+        .fade-in { animation: fadeIn 0.28s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* Nascondi scrollbar orizzontale su nav mobile */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-obsidian text-ivory antialiased selection:bg-bordeaux/60 selection:text-ivory min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- ==================== HEADER ORIZZONTALE SIGNORILE ==================== -->
+    <header class="sticky top-0 z-30 header-pattern backdrop-blur-md border-b border-gold/20">
+        <!-- Riga Superiore: Brand + Stato + Accesso Admin -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+            <!-- Logo Monogramma Geometrico Dorato -->
+            <div class="flex items-center gap-3.5 cursor-pointer" onclick="switchTab('dashboard')">
+                <div class="h-10 w-10 rounded-md border border-gold/50 bg-anthracite flex items-center justify-center relative shadow-inner">
+                    <div class="absolute inset-1 border border-gold/25 rounded-sm pointer-events-none"></div>
+                    <span class="font-serif text-base font-bold tracking-wider text-gold-light">CC</span>
+                </div>
+                <div>
+                    <h1 class="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-ivory leading-none">CryptoCrew</h1>
+                    <p class="text-[11px] uppercase tracking-[0.2em] text-gold/80 mt-1">Private Wealth Desk</p>
+                </div>
+            </div>
+
+            <!-- Controlli Destra: Pillola Connessione + Accesso Admin -->
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <!-- Pillola Stato Connessione -->
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-anthracite border border-gold/20 text-xs">
+                    <span id="sync-status-dot" class="h-2 w-2 rounded-full bg-gold"></span>
+                    <span id="sync-status-text" class="text-stonewarm font-medium tracking-wide">Connessione...</span>
+                </div>
+
+                <!-- Pulsante Accesso Admin (Visitatore) -->
+                <button id="header-login-btn" onclick="openLoginModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-xs sm:text-sm font-medium border border-gold/25 transition-colors">
+                    <i data-lucide="key-round" class="h-3.5 w-3.5 text-gold-light"></i>
+                    <span class="hidden sm:inline">Accesso Admin</span>
+                    <span class="sm:hidden">Admin</span>
+                </button>
+
+                <!-- Controlli Admin Attivo -->
+                <div id="header-admin-actions" class="hidden items-center gap-2">
+                    <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-bordeaux/30 border border-gold/35 text-xs font-medium text-gold-light">
+                        <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
+                        Admin Attivo
+                    </span>
+                    <button onclick="openOperationModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-xs sm:text-sm font-medium border border-gold/30 transition-colors">
+                        <i data-lucide="plus" class="h-3.5 w-3.5 text-gold-light"></i>
+                        <span class="hidden sm:inline">Nuova Operazione</span>
+                        <span class="sm:hidden">Nuova</span>
+                    </button>
+                    <button onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-md bg-anthracite hover:bg-elevated text-stonewarm hover:text-ivory text-xs font-medium border border-gold/20 transition-colors" title="Esci dalla modalità Admin">
+                        <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+                        <span class="hidden lg:inline">Logout</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra di Navigazione a Schede con Linea Inferiore Dorata Animata -->
+        <div class="border-t border-gold/10 bg-obsidian/70">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <nav class="flex items-center gap-1 sm:gap-6 overflow-x-auto no-scrollbar" id="main-nav">
+                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-link active shrink-0 flex items-center gap-2 px-3 sm:px-1 py-3.5 text-xs sm:text-sm font-medium tracking-wide">
+                        <i data-lucide="layout-dashboard" class="h-4 w-4"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button onclick="switchTab('assets')" data-tab="assets" class="tab-link shrink-0 flex items-center gap-2 px-3 sm:px-1 py-3.5 text-xs sm:text-sm font-medium tracking-wide">
+                        <i data-lucide="coins" class="h-4 w-4"></i>
+                        <span>Monete</span>
+                    </button>
+                    <button onclick="switchTab('friends')" data-tab="friends" class="tab-link shrink-0 flex items-center gap-2 px-3 sm:px-1 py-3.5 text-xs sm:text-sm font-medium tracking-wide">
+                        <i data-lucide="users" class="h-4 w-4"></i>
+                        <span>Quote Amici</span>
+                    </button>
+                    <button onclick="switchTab('history')" data-tab="history" class="tab-link shrink-0 flex items-center gap-2 px-3 sm:px-1 py-3.5 text-xs sm:text-sm font-medium tracking-wide">
+                        <i data-lucide="scroll-text" class="h-4 w-4"></i>
+                        <span>Storico Movimenti</span>
+                    </button>
+                    <button onclick="switchTab('simulator')" data-tab="simulator" class="tab-link shrink-0 flex items-center gap-2 px-3 sm:px-1 py-3.5 text-xs sm:text-sm font-medium tracking-wide">
+                        <i data-lucide="sliders-horizontal" class="h-4 w-4"></i>
+                        <span>Simulatore What-If</span>
+                    </button>
+                    <button id="nav-admin-btn" onclick="switchTab('admin')" data-tab="admin" class="hidden tab-link shrink-0 items-center gap-2 px-3 sm:px-1 py-3.5 text-xs sm:text-sm font-medium tracking-wide text-gold">
+                        <i data-lucide="shield" class="h-4 w-4"></i>
+                        <span>Pannello Admin</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTENUTO PRINCIPALE ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ==================== 1. DASHBOARD ==================== -->
+        <section id="view-dashboard" class="space-y-8 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-gold/15 pb-4">
+                <div>
+                    <p class="text-[11px] uppercase tracking-[0.22em] text-gold font-medium">Panoramica Patrimoniale</p>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ivory mt-1">Stato del Portafoglio</h2>
+                </div>
+                <p id="dashboard-last-update" class="text-xs text-stonewarm num-mono"></p>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="wealth-card p-5 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-gold/70 via-gold-light/40 to-transparent"></div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] uppercase tracking-[0.15em] text-stonewarm font-medium">Valore Portafoglio</span>
+                        <i data-lucide="landmark" class="h-4 w-4 text-gold"></i>
+                    </div>
+                    <p id="kpi-total-value" class="num-mono text-2xl font-semibold text-ivory mt-3">€0,00</p>
+                    <p id="kpi-best-asset-mini" class="text-xs text-stonewarm mt-1.5 truncate">Miglior asset: —</p>
+                </div>
+
+                <div class="wealth-card p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] uppercase tracking-[0.15em] text-stonewarm font-medium">Capitale Investito</span>
+                        <i data-lucide="vault" class="h-4 w-4 text-gold/80"></i>
+                    </div>
+                    <p id="kpi-total-invested" class="num-mono text-2xl font-semibold text-ivory mt-3">€0,00</p>
+                    <p class="text-xs text-stonewarm mt-1.5">Versamenti netti complessivi</p>
+                </div>
+
+                <div class="wealth-card p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] uppercase tracking-[0.15em] text-stonewarm font-medium">P&amp;L Totale</span>
+                        <i data-lucide="trending-up" class="h-4 w-4 text-gold/80"></i>
+                    </div>
+                    <p id="kpi-total-pnl" class="num-mono text-2xl font-semibold text-ivory mt-3">€0,00</p>
+                    <p id="kpi-total-pnl-pct" class="num-mono text-xs font-medium text-stonewarm mt-1.5">0,00% rendimento</p>
+                </div>
+
+                <div class="wealth-card p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] uppercase tracking-[0.15em] text-stonewarm font-medium">Asset &amp; Soci Attivi</span>
+                        <i data-lucide="gem" class="h-4 w-4 text-gold/80"></i>
+                    </div>
+                    <p id="kpi-active-counts" class="num-mono text-2xl font-semibold text-ivory mt-3">0 / 0</p>
+                    <p id="kpi-active-sub" class="text-xs text-stonewarm mt-1.5">0 criptovalute • 0 soci</p>
+                </div>
+            </div>
+
+            <!-- Empty State Dashboard -->
+            <div id="dashboard-empty-state" class="hidden wealth-card p-10 sm:p-14 text-center"></div>
+
+            <!-- Contenuto Dashboard con Dati -->
+            <div id="dashboard-data-content" class="space-y-6">
+                <!-- Grafico Andamento Storico -->
+                <div class="wealth-card p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                        <div>
+                            <h3 class="font-serif text-lg font-semibold text-ivory">Andamento Storico</h3>
+                            <p class="text-xs text-stonewarm mt-0.5">Evoluzione del patrimonio basata sugli snapshot registrati</p>
+                        </div>
+                        <div class="inline-flex items-center gap-1 bg-obsidian p-1 rounded-md border border-gold/20 self-start sm:self-auto">
+                            <button onclick="setTimeframe('1M')" data-tf="1M" class="tf-btn px-3 py-1 rounded text-xs font-medium transition-colors">1M</button>
+                            <button onclick="setTimeframe('3M')" data-tf="3M" class="tf-btn px-3 py-1 rounded text-xs font-medium transition-colors">3M</button>
+                            <button onclick="setTimeframe('6M')" data-tf="6M" class="tf-btn px-3 py-1 rounded text-xs font-medium transition-colors">6M</button>
+                            <button onclick="setTimeframe('1A')" data-tf="1A" class="tf-btn px-3 py-1 rounded text-xs font-medium transition-colors">1A</button>
+                            <button onclick="setTimeframe('ALL')" data-tf="ALL" class="tf-btn px-3 py-1 rounded text-xs font-medium transition-colors">Tutto</button>
+                        </div>
+                    </div>
+                    <div id="performance-chart-wrapper" class="relative h-64 sm:h-72 w-full">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                    <div id="performance-chart-empty" class="hidden h-48 flex flex-col items-center justify-center text-center text-stonewarm text-sm">
+                        <i data-lucide="line-chart" class="h-7 w-7 mb-2 text-gold/40"></i>
+                        <p>Nessuno snapshot storico registrato.</p>
+                    </div>
+                </div>
+
+                <!-- Due Grafici a Ciambella -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="wealth-card p-6">
+                        <h3 class="font-serif text-lg font-semibold text-ivory">Allocazione Asset</h3>
+                        <p class="text-xs text-stonewarm mt-0.5 mb-5">Ripartizione percentuale delle criptovalute</p>
+                        <div id="allocation-chart-wrapper" class="relative h-60 w-full flex items-center justify-center">
+                            <canvas id="allocationChart"></canvas>
+                        </div>
+                        <div id="allocation-chart-empty" class="hidden h-48 flex items-center justify-center text-stonewarm text-sm">
+                            Nessuna moneta in portafoglio.
+                        </div>
+                    </div>
+
+                    <div class="wealth-card p-6">
+                        <h3 class="font-serif text-lg font-semibold text-ivory">Quote Soci</h3>
+                        <p class="text-xs text-stonewarm mt-0.5 mb-5">Partecipazione percentuale al fondo comune</p>
+                        <div id="friends-chart-wrapper" class="relative h-60 w-full flex items-center justify-center">
+                            <canvas id="friendsChart"></canvas>
+                        </div>
+                        <div id="friends-chart-empty" class="hidden h-48 flex items-center justify-center text-stonewarm text-sm">
+                            Nessun socio con capitale versato.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Riepilogo Rapido Soci -->
+                <div class="wealth-card overflow-hidden">
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-gold/15">
+                        <div>
+                            <h3 class="font-serif text-lg font-semibold text-ivory">Riepilogo Partecipanti</h3>
+                            <p class="text-xs text-stonewarm">Seleziona un socio per consultare la sua scheda patrimoniale</p>
+                        </div>
+                        <button onclick="switchTab('friends')" class="text-xs font-medium text-gold hover:text-gold-light inline-flex items-center gap-1 transition-colors">
+                            Dettaglio Soci <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-gold/15 text-[11px] uppercase tracking-[0.14em] text-stonewarm bg-obsidian/50">
+                                    <th class="py-3.5 px-6 font-medium">Socio</th>
+                                    <th class="py-3.5 px-4 text-right font-medium">Quota %</th>
+                                    <th class="py-3.5 px-4 text-right font-medium">Capitale Versato</th>
+                                    <th class="py-3.5 px-4 text-right font-medium">Valore Attuale</th>
+                                    <th class="py-3.5 px-6 text-right font-medium">P&amp;L Netto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-friends-tbody" class="divide-y divide-gold/10 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. MONETE ==================== -->
+        <section id="view-assets" class="hidden space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-gold/15 pb-4">
+                <div>
+                    <p class="text-[11px] uppercase tracking-[0.22em] text-gold font-medium">Composizione Portafoglio</p>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ivory mt-1">Monete in Portafoglio</h2>
+                    <p id="assets-subtitle" class="text-xs text-stonewarm mt-1"></p>
+                </div>
+                <button id="btn-add-asset-tab" onclick="openAssetModal()" class="hidden items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30 transition-colors">
+                    <i data-lucide="plus" class="h-4 w-4 text-gold-light"></i>
+                    Aggiungi Moneta
+                </button>
+            </div>
+
+            <div id="assets-empty-state" class="hidden wealth-card p-12 text-center"></div>
+
+            <div id="assets-table-wrapper" class="wealth-card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gold/15 text-[11px] uppercase tracking-[0.14em] text-stonewarm bg-obsidian/60">
+                                <th class="py-3.5 px-6 cursor-pointer hover:text-gold-light font-medium" onclick="sortAssets('name')">Asset <span class="sort-ind" data-col="name"></span></th>
+                                <th class="py-3.5 px-4 cursor-pointer hover:text-gold-light font-medium" onclick="sortAssets('symbol')">Simbolo <span class="sort-ind" data-col="symbol"></span></th>
+                                <th class="py-3.5 px-4 text-right cursor-pointer hover:text-gold-light font-medium" onclick="sortAssets('quantity')">Quantità <span class="sort-ind" data-col="quantity"></span></th>
+                                <th class="py-3.5 px-4 text-right cursor-pointer hover:text-gold-light font-medium" onclick="sortAssets('avgPrice')">Prezzo Medio <span class="sort-ind" data-col="avgPrice"></span></th>
+                                <th class="py-3.5 px-4 text-right cursor-pointer hover:text-gold-light font-medium" onclick="sortAssets('currentPrice')">Prezzo Attuale <span class="sort-ind" data-col="currentPrice"></span></th>
+                                <th class="py-3.5 px-4 text-right cursor-pointer hover:text-gold-light font-medium" onclick="sortAssets('value')">Valore Totale <span class="sort-ind" data-col="value"></span></th>
+                                <th class="py-3.5 px-4 text-right cursor-pointer hover:text-gold-light font-medium" onclick="sortAssets('pnl')">P&amp;L <span class="sort-ind" data-col="pnl"></span></th>
+                                <th class="py-3.5 px-5 text-right cursor-pointer hover:text-gold-light font-medium" onclick="sortAssets('weight')">Peso % <span class="sort-ind" data-col="weight"></span></th>
+                                <th id="assets-admin-col-header" class="hidden py-3.5 px-4 text-right font-medium">Azioni</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assets-tbody" class="divide-y divide-gold/10 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. QUOTE AMICI ==================== -->
+        <section id="view-friends" class="hidden space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-gold/15 pb-4">
+                <div>
+                    <p class="text-[11px] uppercase tracking-[0.22em] text-gold font-medium">Ripartizione Societaria</p>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ivory mt-1">Quote Amici</h2>
+                </div>
+                <button id="btn-add-friend-tab" onclick="openFriendModal()" class="hidden items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30 transition-colors">
+                    <i data-lucide="user-plus" class="h-4 w-4 text-gold-light"></i>
+                    Nuovo Socio
+                </button>
+            </div>
+
+            <div id="friends-empty-state" class="hidden wealth-card p-12 text-center"></div>
+
+            <div id="friends-data-wrapper" class="space-y-6">
+                <div class="wealth-card p-3.5 flex flex-wrap items-center gap-2" id="friends-selector-pills"></div>
+                <div id="friends-content"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 4. STORICO MOVIMENTI ==================== -->
+        <section id="view-history" class="hidden space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-gold/15 pb-4">
+                <div>
+                    <p class="text-[11px] uppercase tracking-[0.22em] text-gold font-medium">Registro Operazioni</p>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ivory mt-1">Storico Movimenti</h2>
+                </div>
+                <button id="btn-add-op-history" onclick="openOperationModal()" class="hidden items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30 transition-colors">
+                    <i data-lucide="plus" class="h-4 w-4 text-gold-light"></i>
+                    Nuova Operazione
+                </button>
+            </div>
+
+            <div class="wealth-card p-4 flex flex-col sm:flex-row gap-3 justify-between">
+                <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="h-4 w-4 text-stonewarm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="history-search" oninput="renderHistory()" placeholder="Cerca per socio, moneta o nota..." class="wealth-input w-full pl-10 pr-4 py-2 text-sm placeholder-stonewarm/60">
+                </div>
+                <select id="history-type-filter" onchange="renderHistory()" class="wealth-input px-3.5 py-2 text-sm">
+                    <option value="ALL">Tutti i movimenti</option>
+                    <option value="DEPOSIT">Versamento Socio</option>
+                    <option value="WITHDRAW">Prelievo Socio</option>
+                    <option value="BUY">Acquisto Crypto</option>
+                    <option value="SELL">Vendita Crypto</option>
+                </select>
+            </div>
+
+            <div id="history-empty-state" class="hidden wealth-card p-12 text-center"></div>
+
+            <div id="history-table-wrapper" class="wealth-card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gold/15 text-[11px] uppercase tracking-[0.14em] text-stonewarm bg-obsidian/60">
+                                <th class="py-3.5 px-6 font-medium">Data</th>
+                                <th class="py-3.5 px-4 font-medium">Tipo</th>
+                                <th class="py-3.5 px-4 font-medium">Socio / Asset</th>
+                                <th class="py-3.5 px-4 text-right font-medium">Importo (€)</th>
+                                <th class="py-3.5 px-6 font-medium">Note</th>
+                                <th id="history-admin-col-header" class="hidden py-3.5 px-4 text-right font-medium">Azioni</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody" class="divide-y divide-gold/10 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 5. SIMULATORE WHAT-IF ==================== -->
+        <section id="view-simulator" class="hidden space-y-6 fade-in">
+            <div class="border-b border-gold/15 pb-4">
+                <p class="text-[11px] uppercase tracking-[0.22em] text-gold font-medium">Analisi di Scenario</p>
+                <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ivory mt-1">Simulatore What-If</h2>
+                <p class="text-xs text-stonewarm mt-1">Simulazione locale in tempo reale: nessuna modifica viene salvata sul portafoglio reale.</p>
+            </div>
+
+            <div id="simulator-empty-state" class="hidden wealth-card p-12 text-center"></div>
+
+            <div id="simulator-data-wrapper" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="wealth-card p-6 space-y-5">
+                    <div>
+                        <h3 class="font-serif text-lg font-semibold text-ivory">Scenari Rapidi</h3>
+                        <p class="text-xs text-stonewarm mt-0.5">Applica un moltiplicatore globale a tutti gli asset</p>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="applyGlobalSim(0.8)" class="px-2.5 py-2 rounded-md bg-loss/10 hover:bg-loss/20 text-loss border border-loss/30 text-xs font-medium num-mono">-20%</button>
+                        <button onclick="applyGlobalSim(1.5)" class="px-2.5 py-2 rounded-md bg-profit/10 hover:bg-profit/20 text-profit border border-profit/30 text-xs font-medium num-mono">+50%</button>
+                        <button onclick="applyGlobalSim(2.0)" class="px-2.5 py-2 rounded-md bg-bordeaux/30 hover:bg-bordeaux/50 text-gold-light border border-gold/30 text-xs font-medium num-mono">2x</button>
+                        <button onclick="applyGlobalSim(3.0)" class="px-2.5 py-2 rounded-md bg-gold/15 hover:bg-gold/25 text-gold-light border border-gold/35 text-xs font-medium num-mono">3x</button>
+                        <button onclick="resetSimulator()" class="col-span-2 px-2.5 py-2 rounded-md bg-elevated hover:bg-obsidian text-stonewarm hover:text-ivory border border-gold/20 text-xs font-medium">Reset Prezzi Attuali</button>
+                    </div>
+
+                    <div class="pt-4 border-t border-gold/15 space-y-3">
+                        <label class="text-[11px] uppercase tracking-[0.15em] text-gold font-medium block">Prezzi Target (€)</label>
+                        <div id="sim-assets-inputs" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="wealth-card p-5">
+                            <span class="text-[11px] uppercase tracking-[0.14em] text-stonewarm">Valore Futuro</span>
+                            <p id="sim-total-value" class="num-mono text-xl font-semibold text-ivory mt-2">€0,00</p>
+                            <p id="sim-diff-from-now" class="num-mono text-xs text-stonewarm mt-1">vs attuale: €0,00</p>
+                        </div>
+                        <div class="wealth-card p-5">
+                            <span class="text-[11px] uppercase tracking-[0.14em] text-stonewarm">Profitto Stimato</span>
+                            <p id="sim-total-pnl" class="num-mono text-xl font-semibold text-profit mt-2">€0,00</p>
+                            <p id="sim-total-pnl-pct" class="num-mono text-xs text-profit mt-1">0,00%</p>
+                        </div>
+                        <div class="wealth-card p-5">
+                            <span class="text-[11px] uppercase tracking-[0.14em] text-stonewarm">Moltiplicatore</span>
+                            <p id="sim-multiplier" class="num-mono text-xl font-semibold text-gold-light mt-2">1.00x</p>
+                            <p class="text-xs text-stonewarm mt-1">sul capitale versato</p>
+                        </div>
+                    </div>
+
+                    <div class="wealth-card overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gold/15">
+                            <h3 class="font-serif text-lg font-semibold text-ivory">Proiezione Incasso per Socio</h3>
+                            <p class="text-xs text-stonewarm">Valore liquidabile stimato ai prezzi target impostati</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-gold/15 text-[11px] uppercase tracking-[0.14em] text-stonewarm bg-obsidian/60">
+                                        <th class="py-3.5 px-6 font-medium">Socio</th>
+                                        <th class="py-3.5 px-4 text-right font-medium">Quota %</th>
+                                        <th class="py-3.5 px-4 text-right font-medium">Versato</th>
+                                        <th class="py-3.5 px-4 text-right font-medium">Valore Simulato</th>
+                                        <th class="py-3.5 px-6 text-right font-medium">Guadagno Netto</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sim-friends-tbody" class="divide-y divide-gold/10 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 6. PANNELLO ADMIN ==================== -->
+        <section id="view-admin" class="hidden space-y-6 fade-in">
+            <div class="border-b border-gold/15 pb-4">
+                <p class="text-[11px] uppercase tracking-[0.22em] text-gold font-medium">Area Riservata</p>
+                <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ivory mt-1">Pannello Amministratore</h2>
+            </div>
+
+            <!-- Sub-navigation Admin -->
+            <div class="wealth-card p-2 flex flex-wrap gap-2">
+                <button onclick="switchAdminSubTab('friends')" data-admintab="friends" class="admin-sub-btn px-4 py-2 rounded text-xs sm:text-sm font-medium transition-colors">1. Gestione Soci</button>
+                <button onclick="switchAdminSubTab('assets')" data-admintab="assets" class="admin-sub-btn px-4 py-2 rounded text-xs sm:text-sm font-medium transition-colors">2. Prezzi &amp; Snapshot</button>
+                <button onclick="switchAdminSubTab('operation')" data-admintab="operation" class="admin-sub-btn px-4 py-2 rounded text-xs sm:text-sm font-medium transition-colors">3. Registra Operazione</button>
+                <button onclick="switchAdminSubTab('security')" data-admintab="security" class="admin-sub-btn px-4 py-2 rounded text-xs sm:text-sm font-medium transition-colors">4. Sicurezza &amp; Backup</button>
+            </div>
+
+            <!-- SubTab 1: Gestione Soci -->
+            <div id="admin-sub-friends" class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-serif text-lg font-semibold text-ivory">Soci del Fondo</h3>
+                        <p class="text-xs text-stonewarm">Aggiungi partecipanti, aggiorna nominativi o rimuovi soci.</p>
+                    </div>
+                    <button onclick="openFriendModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-xs sm:text-sm font-medium border border-gold/30">
+                        <i data-lucide="user-plus" class="h-4 w-4 text-gold-light"></i> Aggiungi Socio
+                    </button>
+                </div>
+                <div class="wealth-card overflow-hidden">
+                    <div id="admin-friends-list" class="divide-y divide-gold/10"></div>
+                </div>
+            </div>
+
+            <!-- SubTab 2: Prezzi in Blocco & Snapshot -->
+            <div id="admin-sub-assets" class="hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-serif text-lg font-semibold text-ivory">Aggiornamento Prezzi &amp; Snapshot</h3>
+                        <p class="text-xs text-stonewarm">Aggiorna i prezzi in blocco e registra un punto nello storico del grafico.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="saveManualSnapshot()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-elevated hover:bg-obsidian text-gold-light border border-gold/35 text-xs sm:text-sm font-medium">
+                            <i data-lucide="camera" class="h-4 w-4"></i> Salva Snapshot Storico
+                        </button>
+                        <button onclick="openAssetModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory border border-gold/30 text-xs sm:text-sm font-medium">
+                            <i data-lucide="plus" class="h-4 w-4 text-gold-light"></i> Nuova Moneta
+                        </button>
+                    </div>
+                </div>
+                <div class="wealth-card p-6 space-y-4">
+                    <div id="admin-bulk-assets-list" class="space-y-3"></div>
+                    <div id="admin-bulk-save-bar" class="hidden pt-4 border-t border-gold/15 flex justify-end">
+                        <button onclick="saveBulkPrices()" class="px-5 py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/35">
+                            Salva Tutti i Prezzi
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SubTab 3: Registra Operazione -->
+            <div id="admin-sub-operation" class="hidden">
+                <div class="wealth-card p-6 max-w-xl">
+                    <h3 class="font-serif text-lg font-semibold text-ivory">Registra Operazione</h3>
+                    <p class="text-xs text-stonewarm mt-0.5 mb-5">Aggiorna automaticamente saldi e storico patrimoniale.</p>
+                    <form id="admin-inline-op-form" onsubmit="handleSaveOperation(event, 'inline')" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-medium text-stonewarm mb-1.5">Tipo di Operazione</label>
+                            <select id="inline-op-type" onchange="toggleOpFields('inline')" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                                <option value="DEPOSIT">Versamento Socio (+ Capitale)</option>
+                                <option value="WITHDRAW">Prelievo Socio (- Capitale)</option>
+                                <option value="BUY">Acquisto Crypto (+ Quantità)</option>
+                                <option value="SELL">Vendita Crypto (- Quantità)</option>
+                            </select>
+                        </div>
+                        <div id="inline-op-friend-group">
+                            <label class="block text-xs font-medium text-stonewarm mb-1.5">Socio</label>
+                            <select id="inline-op-friend" class="wealth-input w-full px-3.5 py-2.5 text-sm"></select>
+                        </div>
+                        <div id="inline-op-asset-group" class="hidden space-y-3">
+                            <div>
+                                <label class="block text-xs font-medium text-stonewarm mb-1.5">Criptovaluta</label>
+                                <select id="inline-op-asset" class="wealth-input w-full px-3.5 py-2.5 text-sm"></select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-stonewarm mb-1.5">Quantità</label>
+                                    <input type="number" step="any" min="0" id="inline-op-qty" placeholder="0.05" class="wealth-input num-mono w-full px-3.5 py-2.5 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-stonewarm mb-1.5">Prezzo Unitario (€)</label>
+                                    <input type="number" step="any" min="0" id="inline-op-price" placeholder="85000" class="wealth-input num-mono w-full px-3.5 py-2.5 text-sm">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="inline-op-amount-group">
+                            <label class="block text-xs font-medium text-stonewarm mb-1.5">Importo (€)</label>
+                            <input type="number" step="any" min="0.01" id="inline-op-amount" placeholder="500" class="wealth-input num-mono w-full px-3.5 py-2.5 text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-stonewarm mb-1.5">Data</label>
+                                <input type="date" id="inline-op-date" required class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-stonewarm mb-1.5">Nota</label>
+                                <input type="text" id="inline-op-note" placeholder="Opzionale" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30">
+                            Registra Operazione
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- SubTab 4: Sicurezza & Backup -->
+            <div id="admin-sub-security" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Sicurezza / Cambio Password -->
+                <div class="wealth-card p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-serif text-lg font-semibold text-ivory flex items-center gap-2">
+                            <i data-lucide="shield-check" class="h-4 w-4 text-gold"></i>
+                            Sicurezza &amp; Accesso
+                        </h3>
+                        <p id="security-mode-desc" class="text-xs text-stonewarm mt-1 mb-5"></p>
+
+                        <form id="local-password-form" onsubmit="handleChangePassword(event)" class="space-y-3.5">
+                            <div>
+                                <label class="block text-xs font-medium text-stonewarm mb-1">Password Attuale</label>
+                                <input type="password" id="pwd-current" required class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-stonewarm mb-1">Nuova Password (min. 6 caratteri)</label>
+                                <input type="password" id="pwd-new" required minlength="6" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-stonewarm mb-1">Conferma Nuova Password</label>
+                                <input type="password" id="pwd-confirm" required minlength="6" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-md bg-elevated hover:bg-obsidian text-gold-light text-sm font-medium border border-gold/35">
+                                Aggiorna Password Locale
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="pt-5 mt-6 border-t border-gold/15">
+                        <button onclick="logoutAdmin()" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-obsidian hover:bg-elevated text-stonewarm hover:text-ivory text-sm font-medium border border-gold/20">
+                            <i data-lucide="log-out" class="h-4 w-4"></i> Chiudi Sessione Admin (Logout)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Backup & Reset -->
+                <div class="wealth-card p-6 flex flex-col justify-between space-y-6">
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="font-serif text-lg font-semibold text-ivory flex items-center gap-2">
+                                <i data-lucide="database" class="h-4 w-4 text-gold"></i>
+                                Backup &amp; Ripristino
+                            </h3>
+                            <p class="text-xs text-stonewarm mt-1">Esporta o ripristina l'intero archivio del portafoglio in formato JSON.</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="exportJSON()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-elevated hover:bg-obsidian text-ivory text-sm font-medium border border-gold/25">
+                                <i data-lucide="download" class="h-4 w-4 text-gold"></i> Esporta JSON
+                            </button>
+                            <label class="flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-elevated hover:bg-obsidian text-ivory text-sm font-medium border border-gold/25 cursor-pointer">
+                                <i data-lucide="upload" class="h-4 w-4 text-profit"></i> Importa JSON
+                                <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pt-5 border-t border-gold/15">
+                        <h4 class="text-xs uppercase tracking-[0.15em] font-semibold text-loss mb-1.5">Zona Critica</h4>
+                        <p class="text-xs text-stonewarm mb-3.5">Elimina definitivamente soci, monete, storico movimenti e snapshot.</p>
+                        <button onclick="openConfirmModal('Reset Completo', 'Sei sicuro di voler azzerare tutti i dati del portafoglio? Questa operazione non è reversibile.', confirmFullReset)" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-loss/10 hover:bg-loss/20 text-loss text-sm font-medium border border-loss/30">
+                            <i data-lucide="trash-2" class="h-4 w-4"></i> Reset Completo Portafoglio
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer discreto -->
+    <footer class="border-t border-gold/10 py-5 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stonewarm">
+            <span class="font-serif tracking-wide text-gold/80">CryptoCrew — Private Wealth Desk</span>
+            <span>Visualizzazione trasparente del fondo comune</span>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALI ==================== -->
+
+    <!-- 1. Modale Login Admin -->
+    <div id="modal-login" class="fixed inset-0 z-50 hidden items-center justify-center bg-obsidian/85 backdrop-blur-sm p-4">
+        <div class="wealth-card-elevated max-w-sm w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <p class="text-[10px] uppercase tracking-[0.2em] text-gold">Area Riservata</p>
+                    <h3 class="font-serif text-xl font-semibold text-ivory mt-0.5">Accesso Amministratore</h3>
+                </div>
+                <button onclick="closeModal('modal-login')" class="text-stonewarm hover:text-ivory p-1"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </div>
+            <div id="login-mode-hint" class="mb-4 p-3 rounded-md bg-obsidian border border-gold/15 text-xs text-stonewarm leading-relaxed"></div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-stonewarm mb-1">Email</label>
+                    <input type="email" id="login-email" required placeholder="admin@esempio.it" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-stonewarm mb-1">Password</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                    <p id="login-error" class="hidden text-xs text-loss mt-2"></p>
+                </div>
+                <button type="submit" id="login-submit-btn" class="w-full py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30 transition-colors">
+                    Accedi al Pannello
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Modale Nuova Operazione -->
+    <div id="modal-operation" class="fixed inset-0 z-50 hidden items-center justify-center bg-obsidian/85 backdrop-blur-sm p-4">
+        <div class="wealth-card-elevated max-w-md w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-serif text-xl font-semibold text-ivory">Nuova Operazione</h3>
+                <button onclick="closeModal('modal-operation')" class="text-stonewarm hover:text-ivory p-1"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </div>
+            <form id="modal-op-form" onsubmit="handleSaveOperation(event, 'modal')" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-stonewarm mb-1.5">Tipo di Operazione</label>
+                    <select id="modal-op-type" onchange="toggleOpFields('modal')" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                        <option value="DEPOSIT">Versamento Socio (+ Capitale)</option>
+                        <option value="WITHDRAW">Prelievo Socio (- Capitale)</option>
+                        <option value="BUY">Acquisto Crypto (+ Quantità)</option>
+                        <option value="SELL">Vendita Crypto (- Quantità)</option>
+                    </select>
+                </div>
+                <div id="modal-op-friend-group">
+                    <label class="block text-xs font-medium text-stonewarm mb-1.5">Socio</label>
+                    <select id="modal-op-friend" class="wealth-input w-full px-3.5 py-2.5 text-sm"></select>
+                </div>
+                <div id="modal-op-asset-group" class="hidden space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-stonewarm mb-1.5">Criptovaluta</label>
+                        <select id="modal-op-asset" class="wealth-input w-full px-3.5 py-2.5 text-sm"></select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-stonewarm mb-1.5">Quantità</label>
+                            <input type="number" step="any" min="0" id="modal-op-qty" placeholder="0.05" class="wealth-input num-mono w-full px-3.5 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-stonewarm mb-1.5">Prezzo Unitario (€)</label>
+                            <input type="number" step="any" min="0" id="modal-op-price" placeholder="85000" class="wealth-input num-mono w-full px-3.5 py-2.5 text-sm">
+                        </div>
+                    </div>
+                </div>
+                <div id="modal-op-amount-group">
+                    <label class="block text-xs font-medium text-stonewarm mb-1.5">Importo (€)</label>
+                    <input type="number" step="any" min="0.01" id="modal-op-amount" placeholder="500" class="wealth-input num-mono w-full px-3.5 py-2.5 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-stonewarm mb-1.5">Data</label>
+                        <input type="date" id="modal-op-date" required class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-stonewarm mb-1.5">Nota</label>
+                        <input type="text" id="modal-op-note" placeholder="Opzionale" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeModal('modal-operation')" class="px-4 py-2 rounded-md bg-obsidian text-sm text-stonewarm border border-gold/20">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-sm font-medium text-ivory border border-gold/30">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Modale Aggiungi / Modifica Socio -->
+    <div id="modal-friend" class="fixed inset-0 z-50 hidden items-center justify-center bg-obsidian/85 backdrop-blur-sm p-4">
+        <div class="wealth-card-elevated max-w-md w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modal-friend-title" class="font-serif text-xl font-semibold text-ivory">Aggiungi Socio</h3>
+                <button onclick="closeModal('modal-friend')" class="text-stonewarm hover:text-ivory p-1"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </div>
+            <form onsubmit="handleSaveFriend(event)" class="space-y-4">
+                <input type="hidden" id="edit-friend-id">
+                <div>
+                    <label class="block text-xs font-medium text-stonewarm mb-1.5">Nome del Socio</label>
+                    <input type="text" id="friend-name" required placeholder="es. Marco" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                </div>
+                <div id="friend-initial-invested-group">
+                    <label class="block text-xs font-medium text-stonewarm mb-1.5">Versamento Iniziale (€) — opzionale</label>
+                    <input type="number" step="any" min="0" id="friend-invested" placeholder="es. 1000" class="wealth-input num-mono w-full px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-stonewarm mb-1.5">Colore Distintivo</label>
+                    <input type="color" id="friend-color" value="#D4AF37" class="h-10 w-full rounded-md bg-obsidian border border-gold/25 p-1 cursor-pointer">
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeModal('modal-friend')" class="px-4 py-2 rounded-md bg-obsidian text-sm text-stonewarm border border-gold/20">Annulla</button>
+                    <button type="submit" class="px-5 py-2 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-sm font-medium text-ivory border border-gold/30">Salva Socio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. Modale Aggiungi / Modifica Moneta -->
+    <div id="modal-asset" class="fixed inset-0 z-50 hidden items-center justify-center bg-obsidian/85 backdrop-blur-sm p-4">
+        <div class="wealth-card-elevated max-w-md w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modal-asset-title" class="font-serif text-xl font-semibold text-ivory">Aggiungi Moneta</h3>
+                <button onclick="closeModal('modal-asset')" class="text-stonewarm hover:text-ivory p-1"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </div>
+            <form onsubmit="handleSaveAsset(event)" class="space-y-4">
+                <input type="hidden" id="edit-asset-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-stonewarm mb-1.5">Nome Asset</label>
+                        <input type="text" id="asset-name" required placeholder="Bitcoin" class="wealth-input w-full px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+    <!-- ==================== SCRIPT APPLICATIVO (SUPABASE v2 + LOCALSTORAGE) ==================== -->
+    <script>
+        // =========================================================================
+        // CONFIGURAZIONE SUPABASE PERSONALE
+        // Compila questi due campi dalle impostazioni del tuo progetto Supabase
+        // (Settings -> API) per attivare 'Supabase Live' (Database + Realtime + Auth).
+        // Se lasciati vuoti, l'app funziona automaticamente in Modalità Locale
+        // (localStorage) con password admin predefinita "admin123".
+        // =========================================================================
+        const SUPABASE_CONFIG = {
+            url: "",      // Incolla qui il Project URL di Supabase (es. https://xxxx.supabase.co)
+            anonKey: ""   // Incolla qui la chiave pubblica 'anon' (Settings -> API)
+        };
+
+        const LOCAL_STORAGE_KEY = 'cryptocrew_state_v2';
+        const DEFAULT_ADMIN_HASH = '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9'; // SHA-256 di "admin123"
+        const LUXURY_PALETTE = ['#D4AF37', '#7A1628', '#A67C52', '#E5C76B', '#4A192C', '#5A6270', '#C2883A', '#8C4A32'];
+
+        const isSupabaseConfigured = Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
+
+        let state = {
+            friends: [],
+            assets: [],
+            transactions: [],
+            snapshots: [],
+            adminHash: DEFAULT_ADMIN_HASH,
+            isAdmin: false,
+            activeTab: 'dashboard',
+            adminSubTab: 'friends',
+            selectedFriendId: 'ALL',
+            timeframe: 'ALL',
+            assetSort: { col: 'value', dir: 'desc' },
+            simPrices: {},
+            updatedAt: null
+        };
+
+        let supabaseClient = null;
+        let realtimeChannel = null;
+        let charts = { performance: null, allocation: null, friends: null };
+        let pendingConfirmCallback = null;
+
+        // ==================== UTILITÀ ====================
+        async function sha256(str) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        const fmtEUR = (v) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(v || 0);
+        const fmtPct = (v) => `${v >= 0 ? '+' : ''}${(v || 0).toFixed(2).replace('.', ',')}%`;
+        const fmtQty = (v) => {
+            if (!v) return '0';
+            if (Math.abs(v) < 1) return Number(v).toFixed(6).replace(/\.?0+$/, '');
+            return Number(v).toLocaleString('it-IT', { maximumFractionDigits: 4 });
+        };
+
+        // Applica i dati caricati (supporta sia { members, coins, transactions, history } che il formato precedente)
+        function applyLoadedData(data, updatedAt = null) {
+            if (!data || typeof data !== 'object') return;
+            state.friends = Array.isArray(data.members) ? data.members : (Array.isArray(data.friends) ? data.friends : []);
+            state.assets = Array.isArray(data.coins) ? data.coins : (Array.isArray(data.assets) ? data.assets : []);
+            state.transactions = Array.isArray(data.transactions) ? data.transactions : [];
+            state.snapshots = Array.isArray(data.history) ? data.history : (Array.isArray(data.snapshots) ? data.snapshots : []);
+            state.updatedAt = updatedAt || data.updatedAt || null;
+            syncSimPrices();
+        }
+
+        // ==================== PERSISTENZA DOPPIA (SUPABASE / LOCALSTORAGE) ====================
+        async function initPersistence() {
+            const dot = document.getElementById('sync-status-dot');
+            const text = document.getElementById('sync-status-text');
+
+            if (isSupabaseConfigured && window.supabase) {
+                try {
+                    supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+
+                    // 1. Ripristina sessione Admin se presente
+                    const { data: sessionData, error: sessionErr } = await supabaseClient.auth.getSession();
+                    if (!sessionErr && sessionData?.session) {
+                        state.isAdmin = true;
+                        updateAdminUI();
+                    }
+
+                    // Ascolta cambi di stato autenticazione
+                    supabaseClient.auth.onAuthStateChange((_event, session) => {
+                        state.isAdmin = Boolean(session);
+                        updateAdminUI();
+                    });
+
+                    // 2. Lettura iniziale dei dati pubblici dalla tabella 'portfolio_state'
+                    const { data: row, error: fetchErr } = await supabaseClient
+                        .from('portfolio_state')
+                        .select('data, updated_at')
+                        .eq('id', 'main')
+                        .maybeSingle();
+
+                    if (fetchErr) {
+                        console.error('Errore lettura Supabase:', fetchErr);
+                        dot.className = 'h-2 w-2 rounded-full bg-loss';
+                        text.textContent = 'Errore Supabase';
+                        text.className = 'text-loss font-medium';
+                        if (fetchErr.code === '42P01') {
+                            showToast("Tabella 'portfolio_state' non trovata su Supabase. Creala tramite SQL Editor.", 'error');
+                        } else if (fetchErr.code === '42501') {
+                            showToast("Permessi RLS insufficienti per la lettura pubblica di 'portfolio_state'.", 'error');
+                        } else {
+                            showToast(`Errore Supabase: ${fetchErr.message}`, 'error');
+                        }
+                        renderActiveView();
+                        return;
+                    }
+
+                    if (row && row.data) {
+                        applyLoadedData(row.data, row.updated_at);
+                    }
+
+                    dot.className = 'h-2 w-2 rounded-full bg-profit animate-pulse';
+                    text.textContent = 'Supabase Live';
+                    text.className = 'text-profit font-medium tracking-wide';
+                    renderActiveView();
+
+                    // 3. Sottoscrizione aggiornamenti in tempo reale (Realtime)
+                    realtimeChannel = supabaseClient
+                        .channel('portfolio_live')
+                        .on(
+                            'postgres_changes',
+                            { event: '*', schema: 'public', table: 'portfolio_state', filter: 'id=eq.main' },
+                            (payload) => {
+                                if (payload.new && payload.new.data) {
+                                    applyLoadedData(payload.new.data, payload.new.updated_at);
+                                    renderActiveView();
+                                }
+                            }
+                        )
+                        .subscribe();
+
+                    return;
+                } catch (err) {
+                    console.error('Errore inizializzazione Supabase:', err);
+                    showToast('Configurazione Supabase non valida. Attivata Modalità Locale.', 'error');
+                }
+            }
+
+            // Fallback Modalità Locale (localStorage)
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (raw) {
+                    const saved = JSON.parse(raw);
+                    applyLoadedData(saved, saved.updatedAt);
+                    if (saved.adminHash) state.adminHash = saved.adminHash;
+                }
+            } catch (e) {
+                console.warn('Errore lettura localStorage:', e);
+            }
+
+            dot.className = 'h-2 w-2 rounded-full bg-gold';
+            text.textContent = 'Modalità Locale';
+            text.className = 'text-gold-light font-medium tracking-wide';
+            renderActiveView();
+        }
+
+        async function persistState() {
+            const nowIso = new Date().toISOString();
+            state.updatedAt = nowIso;
+            const payload = {
+                members: state.friends,
+                coins: state.assets,
+                transactions: state.transactions,
+                history: state.snapshots
+            };
+
+            if (isSupabaseConfigured && supabaseClient) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('portfolio_state')
+                        .upsert({
+                            id: 'main',
+                            data: payload,
+                            updated_at: nowIso
+                        });
+
+                    if (error) {
+                        console.error('Errore salvataggio Supabase:', error);
+                        if (error.code === '42501') {
+                            showToast('Permessi RLS negati: verifica di essere autenticato come Admin.', 'error');
+                        } else if (error.code === '42P01') {
+                            showToast("Tabella 'portfolio_state' non trovata su Supabase.", 'error');
+                        } else {
+                            showToast(`Errore di salvataggio Supabase: ${error.message}`, 'error');
+                        }
+                    }
+                } catch (err) {
+                    console.error('Eccezione salvataggio Supabase:', err);
+                    showToast('Errore di rete durante il salvataggio su Supabase.', 'error');
+                }
+            } else {
+                try {
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+                        ...payload,
+                        updatedAt: nowIso,
+                        adminHash: state.adminHash
+                    }));
+                } catch (err) {
+                    showToast('Errore nel salvataggio locale.', 'error');
+                }
+            }
+        }
+
+        function syncSimPrices() {
+            state.assets.forEach(a => {
+                if (state.simPrices[a.id] === undefined) state.simPrices[a.id] = a.currentPrice;
+            });
+        }
+
+        function recordSnapshot(customDate) {
+            const m = getMetrics();
+            const dateStr = customDate || new Date().toISOString().split('T')[0];
+            const val = Number(m.totalPortfolioValue.toFixed(2));
+            const existing = state.snapshots.find(s => s.date === dateStr);
+            if (existing) existing.value = val;
+            else state.snapshots.push({ date: dateStr, value: val });
+            state.snapshots.sort((a, b) => a.date.localeCompare(b.date));
+        }
+
+        // ==================== METRICHE ====================
+        function getMetrics() {
+            const totalPortfolioValue = state.assets.reduce((s, a) => s + (a.quantity * a.currentPrice), 0);
+            const totalInvested = state.friends.reduce((s, f) => s + (f.invested || 0), 0);
+            const totalPnL = totalPortfolioValue - totalInvested;
+            const totalPnLPct = totalInvested > 0 ? (totalPnL / totalInvested) * 100 : 0;
+
+            const enrichedAssets = state.assets.map((a, idx) => {
+                const value = a.quantity * a.currentPrice;
+                const costBasis = a.quantity * a.avgPrice;
+                const pnl = value - costBasis;
+                const pnlPct = costBasis > 0 ? (pnl / costBasis) * 100 : 0;
+                const weight = totalPortfolioValue > 0 ? (value / totalPortfolioValue) * 100 : 0;
+                return { ...a, color: a.color || LUXURY_PALETTE[idx % LUXURY_PALETTE.length], value, costBasis, pnl, pnlPct, weight };
+            });
+
+            const bestAsset = enrichedAssets.length > 0 ? [...enrichedAssets].sort((a, b) => b.pnlPct - a.pnlPct)[0] : null;
+
+            const enrichedFriends = state.friends.map((f, idx) => {
+                const share = totalInvested > 0 ? (f.invested / totalInvested) : 0;
+                const currentValue = totalPortfolioValue * share;
+                const pnl = currentValue - f.invested;
+                const pnlPct = f.invested > 0 ? (pnl / f.invested) * 100 : 0;
+                return { ...f, color: f.color || LUXURY_PALETTE[idx % LUXURY_PALETTE.length], share, sharePct: share * 100, currentValue, pnl, pnlPct };
+            });
+
+            return { totalPortfolioValue, totalInvested, totalPnL, totalPnLPct, enrichedAssets, bestAsset, enrichedFriends };
+        }
+
+        // ==================== AUTENTICAZIONE ADMIN ====================
+        function updateAdminUI() {
+            const isAdm = state.isAdmin;
+            const navAdmin = document.getElementById('nav-admin-btn');
+            navAdmin.classList.toggle('hidden', !isAdm);
+            navAdmin.classList.toggle('flex', isAdm);
+
+            document.getElementById('header-login-btn').classList.toggle('hidden', isAdm);
+            const headerAdm = document.getElementById('header-admin-actions');
+            headerAdm.classList.toggle('hidden', !isAdm);
+            headerAdm.classList.toggle('flex', isAdm);
+
+            ['btn-add-asset-tab', 'btn-add-friend-tab', 'btn-add-op-history'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.toggle('hidden', !isAdm);
+                el.classList.toggle('inline-flex', isAdm);
+            });
+
+            document.getElementById('assets-admin-col-header').classList.toggle('hidden', !isAdm);
+            document.getElementById('history-admin-col-header').classList.toggle('hidden', !isAdm);
+
+            if (!isAdm && state.activeTab === 'admin') switchTab('dashboard');
+            else renderActiveView();
+        }
+
+        window.openLoginModal = function() {
+            const emailInput = document.getElementById('login-email');
+            emailInput.value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-error').classList.add('hidden');
+
+            const hint = document.getElementById('login-mode-hint');
+            if (isSupabaseConfigured) {
+                emailInput.required = true;
+                emailInput.placeholder = 'admin@esempio.it';
+                hint.innerHTML = `<span class="text-profit font-semibold">Supabase Live attivo:</span> accedi con email e password del tuo utente amministratore Supabase.`;
+            } else {
+                emailInput.required = false;
+                emailInput.placeholder = 'opzionale in modalità locale';
+                hint.innerHTML = `<span class="text-gold-light font-semibold">Modalità Locale:</span> l'email è opzionale; inserisci la password <code class="num-mono px-1.5 py-0.5 rounded bg-elevated text-gold-light">admin123</code>.`;
+            }
+            openModal('modal-login');
+            setTimeout(() => (isSupabaseConfigured ? emailInput : document.getElementById('login-password')).focus(), 100);
+        };
+
+        window.handleAdminLogin = async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pwd = document.getElementById('login-password').value;
+            const errEl = document.getElementById('login-error');
+            const btn = document.getElementById('login-submit-btn');
+            errEl.classList.add('hidden');
+
+            if (isSupabaseConfigured && supabaseClient) {
+                btn.disabled = true;
+                btn.textContent = 'Autenticazione...';
+                try {
+                    const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pwd });
+                    if (error) {
+                        errEl.textContent = error.message === 'Invalid login credentials'
+                            ? 'Email o password non corretti.'
+                            : `Errore di accesso: ${error.message}`;
+                        errEl.classList.remove('hidden');
+                    } else {
+                        state.isAdmin = true;
+                        closeModal('modal-login');
+                        updateAdminUI();
+                        showToast('Accesso Amministratore Supabase attivato.', 'success');
+                    }
+                } catch (err) {
+                    errEl.textContent = 'Errore di connessione a Supabase.';
+                    errEl.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Accedi al Pannello';
+                }
+            } else {
+                const hash = await sha256(pwd);
+                if (hash === state.adminHash) {
+                    state.isAdmin = true;
+                    closeModal('modal-login');
+                    updateAdminUI();
+                    showToast('Accesso Amministratore (Locale) attivato.', 'success');
+                } else {
+                    errEl.textContent = 'Password non corretta.';
+                    errEl.classList.remove('hidden');
+                }
+            }
+        };
+
+        window.logoutAdmin = async function() {
+            if (isSupabaseConfigured && supabaseClient) {
+                try { await supabaseClient.auth.signOut(); } catch (e) { console.error(e); }
+            }
+            state.isAdmin = false;
+            updateAdminUI();
+            showToast('Sessione Amministratore terminata.', 'info');
+        };
+
+        window.handleChangePassword = async function(e) {
+            e.preventDefault();
+            if (isSupabaseConfigured) return;
+            const curr = document.getElementById('pwd-current').value;
+            const next = document.getElementById('pwd-new').value;
+            const conf = document.getElementById('pwd-confirm').value;
+
+            if (next !== conf) { showToast('Le nuove password non coincidono.', 'error'); return; }
+            if (await sha256(curr) !== state.adminHash) { showToast('Password attuale errata.', 'error'); return; }
+
+            state.adminHash = await sha256(next);
+            await persistState();
+            e.target.reset();
+            showToast('Password locale aggiornata.', 'success');
+        };
+
+        // ==================== NAVIGAZIONE ====================
+        window.switchTab = function(tabId) {
+            if (tabId === 'admin' && !state.isAdmin) return;
+            state.activeTab = tabId;
+            ['dashboard', 'assets', 'friends', 'history', 'simulator', 'admin'].forEach(id => {
+                document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tabId);
+            });
+            document.querySelectorAll('.tab-link').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabId);
+            });
+            renderActiveView();
+        };
+
+        window.switchAdminSubTab = function(subId) {
+            state.adminSubTab = subId;
+            ['friends', 'assets', 'operation', 'security'].forEach(id => {
+                document.getElementById(`admin-sub-${id}`).classList.toggle('hidden', id !== subId);
+            });
+            renderAdminPanel();
+        };
+
+        function renderActiveView() {
+            if (state.activeTab === 'dashboard') renderDashboard();
+            else if (state.activeTab === 'assets') renderAssets();
+            else if (state.activeTab === 'friends') renderFriends();
+            else if (state.activeTab === 'history') renderHistory();
+            else if (state.activeTab === 'simulator') renderSimulator();
+            else if (state.activeTab === 'admin') renderAdminPanel();
+            lucide.createIcons();
+        }
+
+        function buildEmptyStateHTML(icon, title, msg, adminButtonsHTML) {
+            return `
+                <div class="max-w-md mx-auto py-4">
+                    <div class="h-12 w-12 mx-auto rounded-md bg-elevated border border-gold/25 flex items-center justify-center text-gold mb-4">
+                        <i data-lucide="${icon}" class="h-6 w-6"></i>
+                    </div>
+                    <h4 class="font-serif text-xl font-semibold text-ivory mb-2">${title}</h4>
+                    <p class="text-sm text-stonewarm mb-6 leading-relaxed">${msg}</p>
+                    ${state.isAdmin ? `<div class="flex flex-wrap items-center justify-center gap-3">${adminButtonsHTML}</div>` : ''}
+                </div>
+            `;
+        }
+
+        // ==================== 1. DASHBOARD ====================
+        function renderDashboard() {
+            const m = getMetrics();
+            document.getElementById('dashboard-last-update').textContent = state.updatedAt
+                ? `Ultimo aggiornamento: ${new Date(state.updatedAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                : '';
+
+            document.getElementById('kpi-total-value').textContent = fmtEUR(m.totalPortfolioValue);
+            document.getElementById('kpi-best-asset-mini').textContent = m.bestAsset
+                ? `Miglior asset: ${m.bestAsset.symbol} (${fmtPct(m.bestAsset.pnlPct)})`
+                : 'Miglior asset: —';
+            document.getElementById('kpi-total-invested').textContent = fmtEUR(m.totalInvested);
+            document.getElementById('kpi-active-counts').textContent = `${m.enrichedAssets.length} / ${m.enrichedFriends.length}`;
+            document.getElementById('kpi-active-sub').textContent = `${m.enrichedAssets.length} criptovalute • ${m.enrichedFriends.length} soci`;
+
+            const pnlEl = document.getElementById('kpi-total-pnl');
+            const pnlPctEl = document.getElementById('kpi-total-pnl-pct');
+            if (m.totalInvested === 0 && m.totalPortfolioValue === 0) {
+                pnlEl.textContent = '€0,00';
+                pnlEl.className = 'num-mono text-2xl font-semibold text-ivory mt-3';
+                pnlPctEl.textContent = '0,00% rendimento';
+                pnlPctEl.className = 'num-mono text-xs font-medium text-stonewarm mt-1.5';
+            } else {
+                const pos = m.totalPnL >= 0;
+                pnlEl.textContent = `${pos ? '+' : ''}${fmtEUR(m.totalPnL)}`;
+                pnlEl.className = `num-mono text-2xl font-semibold mt-3 ${pos ? 'text-profit' : 'text-loss'}`;
+                pnlPctEl.textContent = `${fmtPct(m.totalPnLPct)} rendimento`;
+                pnlPctEl.className = `num-mono text-xs font-medium mt-1.5 ${pos ? 'text-profit' : 'text-loss'}`;
+            }
+
+            const isEmpty = state.friends.length === 0 && state.assets.length === 0;
+            document.getElementById('dashboard-empty-state').classList.toggle('hidden', !isEmpty);
+            document.getElementById('dashboard-data-content').classList.toggle('hidden', isEmpty);
+
+            if (isEmpty) {
+                document.getElementById('dashboard-empty-state').innerHTML = buildEmptyStateHTML(
+                    'landmark',
+                    'Portafoglio in preparazione',
+                    state.isAdmin
+                        ? 'Configura il fondo comune aggiungendo i soci partecipanti e le criptovalute detenute.'
+                        : 'Il portafoglio non contiene ancora dati. L\'amministratore sta predisponendo gli asset.',
+                    `
+                        <button onclick="openFriendModal()" class="px-4 py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30">Aggiungi il primo socio</button>
+                        <button onclick="openAssetModal()" class="px-4 py-2.5 rounded-md bg-elevated hover:bg-obsidian text-gold-light text-sm font-medium border border-gold/30">Aggiungi la prima moneta</button>
+                    `
+                );
+                return;
+            }
+
+            const tbody = document.getElementById('dashboard-friends-tbody');
+            if (m.enrichedFriends.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-stonewarm text-sm">Nessun socio ancora registrato.</td></tr>`;
+            } else {
+                tbody.innerHTML = m.enrichedFriends.sort((a, b) => b.share - a.share).map(f => {
+                    const pos = f.pnl >= 0;
+                    return `
+                        <tr onclick="viewFriendDetail('${f.id}')" class="hover:bg-elevated/70 cursor-pointer transition-colors">
+                            <td class="py-3.5 px-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="h-8 w-8 rounded-md border border-gold/30 flex items-center justify-center text-xs font-serif font-semibold text-ivory shrink-0" style="background-color: ${f.color}33; border-color: ${f.color}">${f.name.slice(0, 2).toUpperCase()}</div>
+                                    <span class="font-medium text-ivory">${f.name}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-4 text-right num-mono text-gold-light">${f.sharePct.toFixed(2).replace('.', ',')}%</td>
+                            <td class="py-3.5 px-4 text-right num-mono text-stonewarm">${fmtEUR(f.invested)}</td>
+                            <td class="py-3.5 px-4 text-right num-mono font-semibold text-ivory">${fmtEUR(f.currentValue)}</td>
+                            <td class="py-3.5 px-6 text-right num-mono font-medium ${pos ? 'text-profit' : 'text-loss'}">
+                                ${pos ? '+' : ''}${fmtEUR(f.pnl)} <span class="text-xs opacity-80">(${fmtPct(f.pnlPct)})</span>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.querySelectorAll('.tf-btn').forEach(btn => {
+                const active = btn.dataset.tf === state.timeframe;
+                btn.className = `tf-btn px-3 py-1 rounded text-xs font-medium transition-colors ${active ? 'bg-bordeaux text-gold-light border border-gold/30' : 'text-stonewarm hover:text-ivory'}`;
+            });
+
+            renderCharts(m);
+        }
+
+        window.setTimeframe = function(tf) {
+            state.timeframe = tf;
+            renderDashboard();
+        };
+
+        function filterSnapshotsByTimeframe(snaps, tf) {
+            if (tf === 'ALL' || snaps.length === 0) return snaps;
+            const daysMap = { '1M': 30, '3M': 90, '6M': 180, '1A': 365 };
+            const cutoff = new Date();
+            cutoff.setDate(cutoff.getDate() - (daysMap[tf] || 365));
+            const filtered = snaps.filter(s => new Date(s.date) >= cutoff);
+            return filtered.length > 0 ? filtered : snaps;
+        }
+
+        function renderCharts(m) {
+            // 1. Andamento Storico (Linea Oro Champagne + Sfumatura Bordeaux)
+            const snaps = filterSnapshotsByTimeframe(state.snapshots, state.timeframe);
+            const perfWrap = document.getElementById('performance-chart-wrapper');
+            const perfEmpty = document.getElementById('performance-chart-empty');
+
+            if (snaps.length === 0) {
+                perfWrap.classList.add('hidden');
+                perfEmpty.classList.remove('hidden');
+            } else {
+                perfWrap.classList.remove('hidden');
+                perfEmpty.classList.add('hidden');
+                const ctxPerf = document.getElementById('performanceChart').getContext('2d');
+                const gradient = ctxPerf.createLinearGradient(0, 0, 0, 270);
+                gradient.addColorStop(0, 'rgba(122, 22, 40, 0.45)');
+                gradient.addColorStop(1, 'rgba(122, 22, 40, 0.0)');
+
+                if (charts.performance) charts.performance.destroy();
+                charts.performance = new Chart(ctxPerf, {
+                    type: 'line',
+                    data: {
+                        labels: snaps.map(s => new Date(s.date).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' })),
+                        datasets: [{
+                            label: 'Valore Portafoglio (€)',
+                            data: snaps.map(s => s.value),
+                            borderColor: '#D4AF37',
+                            backgroundColor: gradient,
+                            borderWidth: 2,
+                            pointBackgroundColor: '#E5C76B',
+                            pointBorderColor: '#09090B',
+                            pointRadius: snaps.length === 1 ? 5 : 2.5,
+                            pointHoverRadius: 6,
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#121216',
+                                borderColor: 'rgba(212, 175, 55, 0.4)',
+                                borderWidth: 1,
+                                titleColor: '#E5C76B',
+                                bodyColor: '#F4F1EA',
+                                callbacks: { label: (ctx) => ` ${fmtEUR(ctx.parsed.y)}` }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#9A958C', font: { family: 'JetBrains Mono', size: 11 } } },
+                            y: { grid: { color: 'rgba(212, 175, 55, 0.08)' }, ticks: { color: '#9A958C', font: { family: 'JetBrains Mono', size: 11 }, callback: (v) => '€' + v } }
+                        }
+                    }
+                });
+            }
+
+            // 2. Allocazione Asset
+            const allocWrap = document.getElementById('allocation-chart-wrapper');
+            const allocEmpty = document.getElementById('allocation-chart-empty');
+            if (m.enrichedAssets.length === 0 || m.totalPortfolioValue === 0) {
+                allocWrap.classList.add('hidden');
+                allocEmpty.classList.remove('hidden');
+            } else {
+                allocWrap.classList.remove('hidden');
+                allocEmpty.classList.add('hidden');
+                const ctxAlloc = document.getElementById('allocationChart').getContext('2d');
+                if (charts.allocation) charts.allocation.destroy();
+                charts.allocation = new Chart(ctxAlloc, {
+                    type: 'doughnut',
+                    data: {
+                        labels: m.enrichedAssets.map(a => a.symbol),
+                        datasets: [{
+                            data: m.enrichedAssets.map(a => Number(a.value.toFixed(2))),
+                            backgroundColor: m.enrichedAssets.map((_, i) => LUXURY_PALETTE[i % LUXURY_PALETTE.length]),
+                            borderColor: '#121216',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { position: 'right', labels: { color: '#F4F1EA', font: { family: 'Plus Jakarta Sans', size: 12 }, usePointStyle: true, padding: 14 } },
+                            tooltip: {
+                                backgroundColor: '#121216',
+                                borderColor: 'rgba(212, 175, 55, 0.4)',
+                                borderWidth: 1,
+                                callbacks: { label: (ctx) => ` ${ctx.label}: ${fmtEUR(ctx.parsed)} (${((ctx.parsed / m.totalPortfolioValue) * 100).toFixed(1)}%)` }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 3. Quote Soci
+            const frWrap = document.getElementById('friends-chart-wrapper');
+            const frEmpty = document.getElementById('friends-chart-empty');
+            if (m.enrichedFriends.length === 0 || m.totalInvested === 0) {
+                frWrap.classList.add('hidden');
+                frEmpty.classList.remove('hidden');
+            } else {
+                frWrap.classList.remove('hidden');
+                frEmpty.classList.add('hidden');
+                const ctxFr = document.getElementById('friendsChart').getContext('2d');
+                if (charts.friends) charts.friends.destroy();
+                charts.friends = new Chart(ctxFr, {
+                    type: 'doughnut',
+                    data: {
+                        labels: m.enrichedFriends.map(f => f.name),
+                        datasets: [{
+                            data: m.enrichedFriends.map(f => Number(f.invested.toFixed(2))),
+                            backgroundColor: m.enrichedFriends.map((_, i) => LUXURY_PALETTE[i % LUXURY_PALETTE.length]),
+                            borderColor: '#121216',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { position: 'right', labels: { color: '#F4F1EA', font: { family: 'Plus Jakarta Sans', size: 12 }, usePointStyle: true, padding: 14 } },
+                            tooltip: {
+                                backgroundColor: '#121216',
+                                borderColor: 'rgba(212, 175, 55, 0.4)',
+                                borderWidth: 1,
+                                callbacks: {
+                                    label: (ctx) => {
+                                        const f = m.enrichedFriends[ctx.dataIndex];
+                                        return ` ${f.name}: ${fmtEUR(f.currentValue)} (${f.sharePct.toFixed(1)}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ==================== 2. MONETE ====================
+        window.sortAssets = function(col) {
+            if (state.assetSort.col === col) state.assetSort.dir = state.assetSort.dir === 'asc' ? 'desc' : 'asc';
+            else { state.assetSort.col = col; state.assetSort.dir = 'desc'; }
+            renderAssets();
+        };
+
+        function renderAssets() {
+            const m = getMetrics();
+            const emptyBox = document.getElementById('assets-empty-state');
+            const tableWrap = document.getElementById('assets-table-wrapper');
+
+            document.getElementById('assets-subtitle').textContent = state.isAdmin
+                ? 'Puoi aggiornare il prezzo attuale direttamente nella tabella o modificare i dettagli.'
+                : 'Elenco delle criptovalute detenute dal fondo comune (solo lettura).';
+
+            if (m.enrichedAssets.length === 0) {
+                emptyBox.classList.remove('hidden');
+                tableWrap.classList.add('hidden');
+                emptyBox.innerHTML = buildEmptyStateHTML(
+                    'coins',
+                    'Nessuna criptovaluta presente',
+                    state.isAdmin
+                        ? 'Aggiungi la prima moneta per avviare il monitoraggio del portafoglio.'
+                        : 'Non sono ancora presenti criptovalute nel fondo comune.',
+                    `<button onclick="openAssetModal()" class="px-4 py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30">Aggiungi Moneta</button>`
+                );
+                return;
+            }
+
+            emptyBox.classList.add('hidden');
+            tableWrap.classList.remove('hidden');
+
+            const { col, dir } = state.assetSort;
+            const sorted = [...m.enrichedAssets].sort((a, b) => {
+                const valA = a[col], valB = b[col];
+                if (typeof valA === 'string') return dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                return dir === 'asc' ? valA - valB : valB - valA;
+            });
+
+            document.querySelectorAll('.sort-ind').forEach(el => {
+                el.textContent = el.dataset.col === col ? (dir === 'asc' ? ' ↑' : ' ↓') : '';
+            });
+
+            document.getElementById('assets-tbody').innerHTML = sorted.map(a => {
+                const pos = a.pnl >= 0;
+                const priceCell = state.isAdmin
+                    ? `<div class="inline-flex items-center wealth-input px-2 py-1">
+                           <span class="text-xs text-stonewarm mr-1">€</span>
+                           <input type="number" step="any" min="0" value="${a.currentPrice}" onchange="updateAssetPrice('${a.id}', this.value)" class="num-mono w-24 bg-transparent text-right text-sm font-medium text-ivory focus:outline-none">
+                       </div>`
+                    : `<span class="num-mono text-ivory">${fmtEUR(a.currentPrice)}</span>`;
+
+                const adminActions = state.isAdmin
+                    ? `<td class="py-3.5 px-4 text-right whitespace-nowrap">
+                           <button onclick="openAssetModal('${a.id}')" class="p-1.5 rounded text-stonewarm hover:text-gold-light hover:bg-obsidian" title="Modifica"><i data-lucide="pencil" class="h-4 w-4"></i></button>
+                           <button onclick="requestDeleteAsset('${a.id}')" class="p-1.5 rounded text-stonewarm hover:text-loss hover:bg-obsidian" title="Elimina"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+                       </td>`
+                    : '';
+
+                return `
+                    <tr class="hover:bg-elevated/60 transition-colors">
+                        <td class="py-3.5 px-6 font-medium text-ivory">${a.name}</td>
+                        <td class="py-3.5 px-4"><span class="num-mono text-xs px-2 py-0.5 rounded bg-obsidian border border-gold/25 text-gold-light">${a.symbol}</span></td>
+                        <td class="py-3.5 px-4 text-right num-mono text-ivory">${fmtQty(a.quantity)}</td>
+                        <td class="py-3.5 px-4 text-right num-mono text-stonewarm">${fmtEUR(a.avgPrice)}</td>
+                        <td class="py-3.5 px-4 text-right">${priceCell}</td>
+                        <td class="py-3.5 px-4 text-right num-mono font-semibold text-ivory">${fmtEUR(a.value)}</td>
+                        <td class="py-3.5 px-4 text-right num-mono font-medium ${pos ? 'text-profit' : 'text-loss'}">
+                            <div>${pos ? '+' : ''}${fmtEUR(a.pnl)}</div>
+                            <div class="text-xs opacity-80">${fmtPct(a.pnlPct)}</div>
+                        </td>
+                        <td class="py-3.5 px-5 text-right num-mono text-xs text-stonewarm">${a.weight.toFixed(1)}%</td>
+                        ${adminActions}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        window.updateAssetPrice = async function(assetId, valStr) {
+            if (!state.isAdmin) return;
+            const val = parseFloat(valStr);
+            if (isNaN(val) || val < 0) return;
+            const a = state.assets.find(x => x.id === assetId);
+            if (!a) return;
+            a.currentPrice = val;
+            state.simPrices[a.id] = val;
+            await persistState();
+            renderAssets();
+            showToast(`Prezzo di ${a.symbol} aggiornato a ${fmtEUR(val)}.`, 'success');
+        };
+
+        // ==================== 3. QUOTE AMICI ====================
+        window.viewFriendDetail = function(id) {
+            state.selectedFriendId = id;
+            switchTab('friends');
+        };
+
+        window.selectFriendFilter = function(id) {
+            state.selectedFriendId = id;
+            renderFriends();
+        };
+
+        function renderFriends() {
+            const m = getMetrics();
+            const emptyBox = document.getElementById('friends-empty-state');
+            const dataWrap = document.getElementById('friends-data-wrapper');
+
+            if (m.enrichedFriends.length === 0) {
+                emptyBox.classList.remove('hidden');
+                dataWrap.classList.add('hidden');
+                emptyBox.innerHTML = buildEmptyStateHTML(
+                    'users',
+                    'Nessun socio registrato',
+                    state.isAdmin
+                        ? 'Aggiungi i soci del fondo per calcolare automaticamente quote percentuali e spettanze.'
+                        : 'Nessun socio è ancora stato inserito nel portafoglio.',
+                    `<button onclick="openFriendModal()" class="px-4 py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30">Aggiungi Socio</button>`
+                );
+                return;
+            }
+
+            emptyBox.classList.add('hidden');
+            dataWrap.classList.remove('hidden');
+
+            let pills = `<button onclick="selectFriendFilter('ALL')" class="px-3.5 py-1.5 rounded text-xs font-medium transition-colors ${state.selectedFriendId === 'ALL' ? 'bg-bordeaux text-gold-light border border-gold/35' : 'bg-obsidian text-stonewarm hover:text-ivory border border-gold/15'}">Tutti i Soci (${m.enrichedFriends.length})</button>`;
+            m.enrichedFriends.forEach(f => {
+                pills += `<button onclick="selectFriendFilter('${f.id}')" class="px-3.5 py-1.5 rounded text-xs font-medium transition-colors ${state.selectedFriendId === f.id ? 'bg-bordeaux text-gold-light border border-gold/35' : 'bg-obsidian text-stonewarm hover:text-ivory border border-gold/15'}">${f.name}</button>`;
+            });
+            document.getElementById('friends-selector-pills').innerHTML = pills;
+
+            const content = document.getElementById('friends-content');
+            if (state.selectedFriendId === 'ALL') {
+                content.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        ${m.enrichedFriends.sort((a, b) => b.share - a.share).map(f => {
+                            const pos = f.pnl >= 0;
+                            return `
+                                <div onclick="selectFriendFilter('${f.id}')" class="wealth-card hover:border-gold/50 p-6 cursor-pointer transition-all">
+                                    <div class="flex items-center justify-between mb-5">
+                                        <div class="flex items-center gap-3.5">
+                                            <div class="h-11 w-11 rounded-md border flex items-center justify-center font-serif text-sm font-semibold text-ivory" style="background-color: ${f.color}28; border-color: ${f.color}">${f.name.slice(0, 2).toUpperCase()}</div>
+                                            <div>
+                                                <h4 class="font-serif text-lg font-semibold text-ivory">${f.name}</h4>
+                                                <p class="text-xs text-stonewarm">Quota: <span class="num-mono text-gold-light font-medium">${f.sharePct.toFixed(2).replace('.', ',')}%</span></p>
+                                            </div>
+                                        </div>
+                                        <span class="num-mono px-2.5 py-1 rounded text-xs font-medium border ${pos ? 'bg-profit/10 text-profit border-profit/30' : 'bg-loss/10 text-loss border-loss/30'}">${fmtPct(f.pnlPct)}</span>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-3 pt-4 border-t border-gold/15">
+                                        <div><span class="text-[11px] uppercase tracking-wider text-stonewarm block">Versato</span><span class="num-mono text-sm text-ivory">${fmtEUR(f.invested)}</span></div>
+                                        <div><span class="text-[11px] uppercase tracking-wider text-stonewarm block">Valore</span><span class="num-mono text-sm font-semibold text-gold-light">${fmtEUR(f.currentValue)}</span></div>
+                                        <div class="text-right"><span class="text-[11px] uppercase tracking-wider text-stonewarm block">P&amp;L</span><span class="num-mono text-sm font-semibold ${pos ? 'text-profit' : 'text-loss'}">${pos ? '+' : ''}${fmtEUR(f.pnl)}</span></div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            } else {
+                const f = m.enrichedFriends.find(x => x.id === state.selectedFriendId);
+                if (!f) { state.selectedFriendId = 'ALL'; return renderFriends(); }
+                const pos = f.pnl >= 0;
+                content.innerHTML = `
+                    <div class="space-y-6 fade-in">
+                        <div class="wealth-card p-6">
+                            <div class="flex items-center gap-4 mb-6">
+                                <div class="h-14 w-14 rounded-md border flex items-center justify-center font-serif text-lg font-semibold text-ivory" style="background-color: ${f.color}28; border-color: ${f.color}">${f.name.slice(0, 2).toUpperCase()}</div>
+                                <div>
+                                    <h3 class="font-serif text-2xl font-semibold text-ivory">${f.name}</h3>
+                                    <p class="text-sm text-stonewarm">Quota di partecipazione: <span class="num-mono text-gold-light font-semibold">${f.sharePct.toFixed(2).replace('.', ',')}%</span></p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="bg-obsidian border border-gold/15 rounded-md p-4"><span class="text-[11px] uppercase tracking-wider text-stonewarm">Capitale Versato</span><p class="num-mono text-xl font-semibold text-ivory mt-1.5">${fmtEUR(f.invested)}</p></div>
+                                <div class="bg-obsidian border border-gold/15 rounded-md p-4"><span class="text-[11px] uppercase tracking-wider text-stonewarm">Valore Attuale Quota</span><p class="num-mono text-xl font-semibold text-gold-light mt-1.5">${fmtEUR(f.currentValue)}</p></div>
+                                <div class="bg-obsidian border border-gold/15 rounded-md p-4"><span class="text-[11px] uppercase tracking-wider text-stonewarm">Profitto / Perdita</span><p class="num-mono text-xl font-semibold mt-1.5 ${pos ? 'text-profit' : 'text-loss'}">${pos ? '+' : ''}${fmtEUR(f.pnl)} <span class="text-sm">(${fmtPct(f.pnlPct)})</span></p></div>
+                            </div>
+                        </div>
+
+                        <div class="wealth-card overflow-hidden">
+                            <div class="px-6 py-4 border-b border-gold/15">
+                                <h4 class="font-serif text-lg font-semibold text-ivory">Ripartizione Asset Spettanti</h4>
+                                <p class="text-xs text-stonewarm">Calcolata esattamente sulla quota del ${f.sharePct.toFixed(2).replace('.', ',')}%</p>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-gold/15 text-[11px] uppercase tracking-[0.14em] text-stonewarm bg-obsidian/60">
+                                            <th class="py-3.5 px-6 font-medium">Moneta</th>
+                                            <th class="py-3.5 px-4 text-right font-medium">Quantità Spettante</th>
+                                            <th class="py-3.5 px-4 text-right font-medium">Prezzo Attuale</th>
+                                            <th class="py-3.5 px-6 text-right font-medium">Controvalore (€)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gold/10 text-sm">
+                                        ${m.enrichedAssets.length === 0
+                                            ? `<tr><td colspan="4" class="py-8 text-center text-stonewarm">Nessuna moneta presente in portafoglio.</td></tr>`
+                                            : m.enrichedAssets.map(a => `
+                                                <tr class="hover:bg-elevated/60">
+                                                    <td class="py-3.5 px-6"><span class="font-medium text-ivory">${a.name}</span> <span class="num-mono text-xs text-gold-light ml-1.5">${a.symbol}</span></td>
+                                                    <td class="py-3.5 px-4 text-right num-mono font-medium text-gold-light">${fmtQty(a.quantity * f.share)} ${a.symbol}</td>
+                                                    <td class="py-3.5 px-4 text-right num-mono text-stonewarm">${fmtEUR(a.currentPrice)}</td>
+                                                    <td class="py-3.5 px-6 text-right num-mono font-semibold text-ivory">${fmtEUR(a.value * f.share)}</td>
+                                                </tr>
+                                            `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // ==================== 4. STORICO MOVIMENTI ====================
+        const OP_BADGES = {
+            DEPOSIT: { label: 'Versamento', cls: 'bg-profit/10 text-profit border-profit/30' },
+            WITHDRAW: { label: 'Prelievo', cls: 'bg-loss/10 text-loss border-loss/30' },
+            BUY: { label: 'Acquisto', cls: 'bg-bordeaux/35 text-gold-light border-gold/30' },
+            SELL: { label: 'Vendita', cls: 'bg-gold/15 text-gold-light border-gold/30' }
+        };
+
+        window.renderHistory = function() {
+            const emptyBox = document.getElementById('history-empty-state');
+            const tableWrap = document.getElementById('history-table-wrapper');
+
+            if (state.transactions.length === 0) {
+                emptyBox.classList.remove('hidden');
+                tableWrap.classList.add('hidden');
+                emptyBox.innerHTML = buildEmptyStateHTML(
+                    'scroll-text',
+                    'Nessun movimento registrato',
+                    state.isAdmin
+                        ? 'Registra versamenti, prelievi, acquisti o vendite per mantenere un registro trasparente.'
+                        : 'Non sono ancora stati registrati movimenti nel fondo comune.',
+                    `<button onclick="openOperationModal()" class="px-4 py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30">Registra Operazione</button>`
+                );
+                return;
+            }
+
+            emptyBox.classList.add('hidden');
+            tableWrap.classList.remove('hidden');
+
+            const search = (document.getElementById('history-search').value || '').toLowerCase();
+            const typeFilter = document.getElementById('history-type-filter').value;
+
+            const filtered = [...state.transactions]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .filter(t => {
+                    if (typeFilter !== 'ALL' && t.type !== typeFilter) return false;
+                    if (search) return `${t.target} ${t.note || ''} ${t.date}`.toLowerCase().includes(search);
+                    return true;
+                });
+
+            const tbody = document.getElementById('history-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${state.isAdmin ? 6 : 5}" class="py-8 text-center text-stonewarm text-sm">Nessun movimento corrisponde ai filtri.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(t => {
+                const badge = OP_BADGES[t.type] || { label: t.type, cls: 'bg-elevated text-stonewarm border-gold/20' };
+                const qtyInfo = t.quantity ? `<span class="num-mono text-xs text-stonewarm ml-1.5">(${fmtQty(t.quantity)} @ ${fmtEUR(t.price)})</span>` : '';
+                const adminDel = state.isAdmin
+                    ? `<td class="py-3.5 px-4 text-right"><button onclick="requestDeleteTransaction('${t.id}')" class="p-1.5 rounded text-stonewarm hover:text-loss hover:bg-obsidian" title="Elimina"><i data-lucide="trash-2" class="h-4 w-4"></i></button></td>`
+                    : '';
+                return `
+                    <tr class="hover:bg-elevated/60 transition-colors">
+                        <td class="py-3.5 px-6 num-mono text-xs text-stonewarm whitespace-nowrap">${new Date(t.date).toLocaleDateString('it-IT')}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded text-xs font-medium border ${badge.cls}">${badge.label}</span></td>
+                        <td class="py-3.5 px-4 font-medium text-ivory">${t.target}${qtyInfo}</td>
+                        <td class="py-3.5 px-4 text-right num-mono font-semibold text-ivory whitespace-nowrap">${fmtEUR(t.amount)}</td>
+                        <td class="py-3.5 px-6 text-stonewarm text-xs max-w-xs truncate">${t.note || '—'}</td>
+                        ${adminDel}
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        };
+
+        // ==================== 5. SIMULATORE WHAT-IF ====================
+        function renderSimulator() {
+            const emptyBox = document.getElementById('simulator-empty-state');
+            const dataWrap = document.getElementById('simulator-data-wrapper');
+
+            if (state.assets.length === 0) {
+                emptyBox.classList.remove('hidden');
+                dataWrap.classList.add('hidden');
+                emptyBox.innerHTML = buildEmptyStateHTML(
+                    'sliders-horizontal',
+                    'Simulatore non disponibile',
+                    state.isAdmin
+                        ? 'Inserisci almeno una criptovaluta per utilizzare il simulatore What-If.'
+                        : 'Il simulatore sarà disponibile appena verranno inseriti gli asset del portafoglio.',
+                    `<button onclick="openAssetModal()" class="px-4 py-2.5 rounded-md bg-bordeaux hover:bg-bordeaux-hover text-ivory text-sm font-medium border border-gold/30">Aggiungi Moneta</button>`
+                );
+                return;
+            }
+
+            emptyBox.classList.add('hidden');
+            dataWrap.classList.remove('hidden');
+            syncSimPrices();
+
+            document.getElementById('sim-assets-inputs').innerHTML = state.assets.map(a => {
+                const simP = state.simPrices[a.id] !== undefined ? state.simPrices[a.id] : a.currentPrice;
+                const pctDiff = a.currentPrice > 0 ? ((simP - a.currentPrice) / a.currentPrice) * 100 : 0;
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-obsidian border border-gold/15 rounded-md p-2.5">
+                        <div class="min-w-0">
+                            <p class="text-xs font-semibold text-ivory truncate">${a.symbol}</p>
+                            <p class="num-mono text-[11px] ${pctDiff >= 0 ? 'text-profit' : 'text-loss'}">${fmtPct(pctDiff)}</p>
+                        </div>
+                        <div class="flex items-center wealth-input px-2 py-1">
+                            <span class="text-xs text-stonewarm mr-1">€</span>
+                            <input type="number" step="any" min="0" value="${Number(simP.toFixed(4))}" oninput="updateSimPrice('${a.id}', this.value)" class="num-mono w-20 bg-transparent text-right text-xs font-medium text-ivory focus:outline-none">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateSimulatorResults();
+        }
+
+        window.updateSimPrice = function(id, valStr) {
+            const val = parseFloat(valStr);
+            if (!isNaN(val) && val >= 0) {
+                state.simPrices[id] = val;
+                updateSimulatorResults();
+            }
+        };
+
+        window.applyGlobalSim = function(mult) {
+            state.assets.forEach(a => { state.simPrices[a.id] = Number((a.currentPrice * mult).toFixed(4)); });
+            renderSimulator();
+        };
+
+        window.resetSimulator = function() {
+            state.assets.forEach(a => { state.simPrices[a.id] = a.currentPrice; });
+            renderSimulator();
+        };
+
+        function updateSimulatorResults() {
+            const m = getMetrics();
+            const simTotal = state.assets.reduce((s, a) => s + (a.quantity * (state.simPrices[a.id] ?? a.currentPrice)), 0);
+            const diff = simTotal - m.totalPortfolioValue;
+            const simPnL = simTotal - m.totalInvested;
+            const simPnLPct = m.totalInvested > 0 ? (simPnL / m.totalInvested) * 100 : 0;
+            const mult = m.totalInvested > 0 ? (simTotal / m.totalInvested) : 1;
+
+            document.getElementById('sim-total-value').textContent = fmtEUR(simTotal);
+            document.getElementById('sim-diff-from-now').textContent = `vs attuale: ${diff >= 0 ? '+' : ''}${fmtEUR(diff)}`;
+
+            const pnlEl = document.getElementById('sim-total-pnl');
+            const pnlPctEl = document.getElementById('sim-total-pnl-pct');
+            const pos = simPnL >= 0;
+            pnlEl.textContent = `${pos ? '+' : ''}${fmtEUR(simPnL)}`;
+            pnlEl.className = `num-mono text-xl font-semibold mt-2 ${pos ? 'text-profit' : 'text-loss'}`;
+            pnlPctEl.textContent = fmtPct(simPnLPct);
+            pnlPctEl.className = `num-mono text-xs mt-1 ${pos ? 'text-profit' : 'text-loss'}`;
+            document.getElementById('sim-multiplier').textContent = `${mult.toFixed(2)}x`;
+
+            const tbody = document.getElementById('sim-friends-tbody');
+            if (m.enrichedFriends.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-stonewarm">Nessun socio registrato.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = m.enrichedFriends.sort((a, b) => b.share - a.share).map(f => {
+                const fVal = simTotal * f.share;
+                const fPnL = fVal - f.invested;
+                const fPct = f.invested > 0 ? (fPnL / f.invested) * 100 : 0;
+                const fPos = fPnL >= 0;
+                return `
+                    <tr class="hover:bg-elevated/60">
+                        <td class="py-3.5 px-6 font-medium text-ivory">${f.name}</td>
+                        <td class="py-3.5 px-4 text-right num-mono text-gold-light">${f.sharePct.toFixed(2).replace('.', ',')}%</td>
+                        <td class="py-3.5 px-4 text-right num-mono text-stonewarm">${fmtEUR(f.invested)}</td>
+                        <td class="py-3.5 px-4 text-right num-mono font-semibold text-ivory">${fmtEUR(fVal)}</td>
+                        <td class="py-3.5 px-6 text-right num-mono font-medium ${fPos ? 'text-profit' : 'text-loss'}">${fPos ? '+' : ''}${fmtEUR(fPnL)} <span class="text-xs opacity-80">(${fmtPct(fPct)})</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== 6. PANNELLO ADMIN ====================
+        function renderAdminPanel() {
+            if (!state.isAdmin) return;
+
+            document.querySelectorAll('.admin-sub-btn').forEach(btn => {
+                const active = btn.dataset.admintab === state.adminSubTab;
+                btn.className = `admin-sub-btn px-4 py-2 rounded text-xs sm:text-sm font-medium transition-colors ${
+                    active ? 'bg-bordeaux text-gold-light border border-gold/30' : 'text-stonewarm hover:text-ivory hover:bg-obsidian'
+                }`;
+            });
+
+            // 1. Soci
+            const frList = document.getElementById('admin-friends-list');
+            frList.innerHTML = state.friends.length === 0
+                ? `<div class="p-8 text-center text-stonewarm text-sm">Nessun socio presente.</div>`
+                : state.friends.map(f => `
+                    <div class="flex items-center justify-between p-4 hover:bg-elevated/60">
+                        <div>
+                            <p class="text-sm font-semibold text-ivory">${f.name}</p>
+                            <p class="num-mono text-xs text-stonewarm">Capitale versato: ${fmtEUR(f.invested)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="openFriendModal('${f.id}')" class="p-2 rounded text-stonewarm hover:text-gold-light hover:bg-obsidian" title="Modifica"><i data-lucide="pencil" class="h-4 w-4"></i></button>
+                            <button onclick="requestDeleteFriend('${f.id}')" class="p-2 rounded text-stonewarm hover:text-loss hover:bg-obsidian" title="Elimina"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+
+            // 2. Prezzi in blocco
+            const bulkList = document.getElementById('admin-bulk-assets-list');
+            const saveBar = document.getElementById('admin-bulk-save-bar');
+            if (state.assets.length === 0) {
+                bulkList.innerHTML = `<p class="text-center text-stonewarm text-sm py-4">Nessuna moneta configurata.</p>`;
+                saveBar.classList.add('hidden');
+            } else {
+                saveBar.classList.remove('hidden');
+                bulkList.innerHTML = state.assets.map(a => `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-md bg-obsidian border border-gold/15">
+                        <div>
+                            <p class="text-sm font-semibold text-ivory">${a.name} <span class="num-mono text-xs text-gold-light ml-1">${a.symbol}</span></p>
+                            <p class="num-mono text-xs text-stonewarm">Qty: ${fmtQty(a.quantity)} • PMC: ${fmtEUR(a.avgPrice)}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs text-stonewarm">Prezzo (€):</label>
+                            <input type="number" step="any" min="0" data-bulk-id="${a.id}" value="${a.currentPrice}" class="bulk-price-input wealth-input num-mono w-28 px-3 py-1.5 text-right text-sm font-medium">
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 3. Form Operazione
+            populateOpSelects('inline');
+            if (!document.getElementById('inline-op-date').value) {
+                document.getElementById('inline-op-date').value = new Date().toISOString().split('T')[0];
+            }
+            toggleOpFields('inline');
+
+            // 4. Sicurezza
+            const secDesc = document.getElementById('security-mode-desc');
+            const pwdForm = document.getElementById('local-password-form');
+            if (isSupabaseConfigured) {
+                secDesc.textContent = 'Autenticazione gestita tramite Supabase Auth (Supabase Live). Puoi gestire email o password dalla dashboard del tuo progetto Supabase.';
+                pwdForm.classList.add('hidden');
+            } else {
+                secDesc.textContent = 'Modalità Locale attiva: la password amministratore è salvata in formato crittografato SHA-256.';
+                pwdForm.classList.remove('hidden');
+            }
+
+            lucide.createIcons();
+        }
+
+        window.saveBulkPrices = async function() {
+            if (!state.isAdmin) return;
+            document.querySelectorAll('.bulk-price-input').forEach(inp => {
+                const a = state.assets.find(x => x.id === inp.dataset.bulkId);
+                const val = parseFloat(inp.value);
+                if (a && !isNaN(val) && val >= 0) {
+                    a.currentPrice = val;
+                    state.simPrices[a.id] = val;
+                }
+            });
+            recordSnapshot();
+            await persistState();
+            renderActiveView();
+            showToast('Prezzi aggiornati e snapshot salvato.', 'success');
+        };
+
+        window.saveManualSnapshot = async function() {
+            if (!state.isAdmin) return;
+            recordSnapshot();
+            await persistState();
+            showToast('Snapshot storico odierno registrato.', 'success');
+        };
+
+        // ==================== CRUD & MODALI ====================
+        window.openModal = function(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        };
+
+        window.closeModal = function(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        };
+
+        window.openConfirmModal = function(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirm-ok-btn').onclick = async () => {
+                closeModal('modal-confirm');
+                if (pendingConfirmCallback) await pendingConfirmCallback();
+            };
+            openModal('modal-confirm');
+        };
+
+        window.openFriendModal = function(friendId = null) {
+            if (!state.isAdmin) return;
+            const editId = document.getElementById('edit-friend-id');
+            const title = document.getElementById('modal-friend-title');
+            const invGroup = document.getElementById('friend-initial-invested-group');
+
+            if (friendId) {
+                const f = state.friends.find(x => x.id === friendId);
+                if (!f) return;
+                editId.value = f.id;
+                title.textContent = 'Modifica Socio';
+                document.getElementById('friend-name').value = f.name;
+                document.getElementById('friend-color').value = f.color || '#D4AF37';
+                invGroup.classList.add('hidden');
+            } else {
+                editId.value = '';
+                title.textContent = 'Aggiungi Socio';
+                document.getElementById('friend-name').value = '';
+                document.getElementById('friend-invested').value = '';
+                document.getElementById('friend-color').value = '#D4AF37';
+                invGroup.classList.remove('hidden');
+            }
+            openModal('modal-friend');
+        };
+
+        window.handleSaveFriend = async function(e) {
+            e.preventDefault();
+            if (!state.isAdmin) return;
+            const id = document.getElementById('edit-friend-id').value;
+            const name = document.getElementById('friend-name').value.trim();
+            const color = document.getElementById('friend-color').value;
+            if (!name) return;
+
+            if (id) {
+                const f = state.friends.find(x => x.id === id);
+                if (f) { f.name = name; f.color = color; }
+                showToast('Socio aggiornato.', 'success');
+            } else {
+                const invested = parseFloat(document.getElementById('friend-invested').value) || 0;
+                const newFriend = { id: 'f' + Date.now(), name, color, invested };
+                state.friends.push(newFriend);
+                if (invested > 0) {
+                    state.transactions.push({
+                        id: 't' + Date.now(),
+                        date: new Date().toISOString().split('T')[0],
+                        type: 'DEPOSIT',
+                        targetId: newFriend.id,
+                        target: name,
+                        amount: invested,
+                        note: 'Versamento iniziale'
+                    });
+                }
+                showToast(`${name} aggiunto al fondo.`, 'success');
+            }
+            await persistState();
+            closeModal('modal-friend');
+            renderActiveView();
+        };
+
+        window.requestDeleteFriend = function(id) {
+            const f = state.friends.find(x => x.id === id);
+            if (!f) return;
+            openConfirmModal('Elimina Socio', `Rimuovere "${f.name}" dal portafoglio? Le quote percentuali verranno ricalcolate.`, async () => {
+                state.friends = state.friends.filter(x => x.id !== id);
+                if (state.selectedFriendId === id) state.selectedFriendId = 'ALL';
+                await persistState();
+                renderActiveView();
+                showToast('Socio eliminato.', 'info');
+            });
+        };
+
+        window.openAssetModal = function(assetId = null) {
+            if (!state.isAdmin) return;
+            const editId = document.getElementById('edit-asset-id');
+            const title = document.getElementById('modal-asset-title');
+
+            if (assetId) {
+                const a = state.assets.find(x => x.id === assetId);
+                if (!a) return;
+                editId.value = a.id;
+                title.textContent = `Modifica ${a.name}`;
+                document.getElementById('asset-name').value = a.name;
+                document.getElementById('asset-symbol').value = a.symbol;
+                document.getElementById('asset-qty').value = a.quantity;
+                document.getElementById('asset-avg').value = a.avgPrice;
+                document.getElementById('asset-price').value = a.currentPrice;
+                document.getElementById('asset-color').value = a.color || '#D4AF37';
+            } else {
+                editId.value = '';
+                title.textContent = 'Aggiungi Moneta';
+                document.getElementById('asset-name').value = '';
+                document.getElementById('asset-symbol').value = '';
+                document.getElementById('asset-qty').value = '';
+                document.getElementById('asset-avg').value = '';
+                document.getElementById('asset-price').value = '';
+                document.getElementById('asset-color').value = '#D4AF37';
+            }
+            openModal('modal-asset');
+        };
+
+        window.handleSaveAsset = async function(e) {
+            e.preventDefault();
+            if (!state.isAdmin) return;
+            const id = document.getElementById('edit-asset-id').value;
+            const name = document.getElementById('asset-name').value.trim();
+            const symbol = document.getElementById('asset-symbol').value.trim().toUpperCase();
+            const quantity = parseFloat(document.getElementById('asset-qty').value) || 0;
+            const avgPrice = parseFloat(document.getElementById('asset-avg').value) || 0;
+            const currentPrice = parseFloat(document.getElementById('asset-price').value) || 0;
+            const color = document.getElementById('asset-color').value;
+
+            if (id) {
+                const a = state.assets.find(x => x.id === id);
+                if (a) {
+                    Object.assign(a, { name, symbol, quantity, avgPrice, currentPrice, color });
+                    state.simPrices[a.id] = currentPrice;
+                }
+                showToast(`${symbol} aggiornato.`, 'success');
+            } else {
+                const newAsset = { id: 'a' + Date.now(), name, symbol, color, quantity, avgPrice, currentPrice };
+                state.assets.push(newAsset);
+                state.simPrices[newAsset.id] = currentPrice;
+                if (quantity > 0) {
+                    state.transactions.push({
+                        id: 't' + Date.now(),
+                        date: new Date().toISOString().split('T')[0],
+                        type: 'BUY',
+                        targetId: newAsset.id,
+                        target: symbol,
+                        amount: quantity * avgPrice,
+                        quantity,
+                        price: avgPrice,
+                        note: `Inserimento iniziale ${name}`
+                    });
+                }
+                showToast(`${name} (${symbol}) aggiunto.`, 'success');
+            }
+            recordSnapshot();
+            await persistState();
+            closeModal('modal-asset');
+            renderActiveView();
+        };
+
+        window.requestDeleteAsset = function(id) {
+            const a = state.assets.find(x => x.id === id);
+            if (!a) return;
+            openConfirmModal('Elimina Moneta', `Eliminare "${a.name} (${a.symbol})" dal portafoglio?`, async () => {
+                state.assets = state.assets.filter(x => x.id !== id);
+                delete state.simPrices[id];
+                recordSnapshot();
+                await persistState();
+                renderActiveView();
+                showToast(`${a.symbol} eliminato.`, 'info');
+            });
+        };
+
+        function populateOpSelects(prefix) {
+            const frSel = document.getElementById(`${prefix}-op-friend`);
+            const asSel = document.getElementById(`${prefix}-op-asset`);
+            frSel.innerHTML = state.friends.length
+                ? state.friends.map(f => `<option value="${f.id}">${f.name}</option>`).join('')
+                : `<option value="">— Aggiungi prima un socio —</option>`;
+            asSel.innerHTML = state.assets.length
+                ? state.assets.map(a => `<option value="${a.id}">${a.name} (${a.symbol})</option>`).join('')
+                : `<option value="">— Aggiungi prima una moneta —</option>`;
+        }
+
+        window.openOperationModal = function() {
+            if (!state.isAdmin) return;
+            document.getElementById('modal-op-form').reset();
+            document.getElementById('modal-op-date').value = new Date().toISOString().split('T')[0];
+            populateOpSelects('modal');
+            toggleOpFields('modal');
+            openModal('modal-operation');
+        };
+
+        window.toggleOpFields = function(prefix) {
+            const type = document.getElementById(`${prefix}-op-type`).value;
+            const isFriendOp = type === 'DEPOSIT' || type === 'WITHDRAW';
+            document.getElementById(`${prefix}-op-friend-group`).classList.toggle('hidden', !isFriendOp);
+            document.getElementById(`${prefix}-op-amount-group`).classList.toggle('hidden', !isFriendOp);
+            document.getElementById(`${prefix}-op-asset-group`).classList.toggle('hidden', isFriendOp);
+
+            document.getElementById(`${prefix}-op-amount`).required = isFriendOp;
+            document.getElementById(`${prefix}-op-qty`).required = !isFriendOp;
+            document.getElementById(`${prefix}-op-price`).required = !isFriendOp;
+        };
+
+        window.handleSaveOperation = async function(e, prefix) {
+            e.preventDefault();
+            if (!state.isAdmin) return;
+            const type = document.getElementById(`${prefix}-op-type`).value;
+            const date = document.getElementById(`${prefix}-op-date`).value;
+            const note = document.getElementById(`${prefix}-op-note`).value.trim();
+
+            if (type === 'DEPOSIT' || type === 'WITHDRAW') {
+                const friendId = document.getElementById(`${prefix}-op-friend`).value;
+                const amount = parseFloat(document.getElementById(`${prefix}-op-amount`).value);
+                const friend = state.friends.find(f => f.id === friendId);
+                if (!friend) { showToast('Seleziona o crea prima un socio.', 'error'); return; }
+                if (isNaN(amount) || amount <= 0) return;
+
+                if (type === 'DEPOSIT') friend.invested += amount;
+                else friend.invested = Math.max(0, friend.invested - amount);
+
+                state.transactions.push({ id: 't' + Date.now(), date, type, targetId: friend.id, target: friend.name, amount, note });
+            } else {
+                const assetId = document.getElementById(`${prefix}-op-asset`).value;
+                const qty = parseFloat(document.getElementById(`${prefix}-op-qty`).value);
+                const price = parseFloat(document.getElementById(`${prefix}-op-price`).value);
+                const asset = state.assets.find(a => a.id === assetId);
+                if (!asset) { showToast('Seleziona o crea prima una moneta.', 'error'); return; }
+                if (isNaN(qty) || qty <= 0 || isNaN(price) || price < 0) return;
+
+                const amount = qty * price;
+                if (type === 'BUY') {
+                    const totalCost = (asset.quantity * asset.avgPrice) + amount;
+                    asset.quantity += qty;
+                    asset.avgPrice = asset.quantity > 0 ? totalCost / asset.quantity : price;
+                } else {
+                    asset.quantity = Math.max(0, asset.quantity - qty);
+                }
+                state.transactions.push({ id: 't' + Date.now(), date, type, targetId: asset.id, target: asset.symbol, amount, quantity: qty, price, note });
+            }
+
+            recordSnapshot(date);
+            await persistState();
+            if (prefix === 'modal') closeModal('modal-operation');
+            else e.target.reset();
+            renderActiveView();
+            showToast('Operazione registrata.', 'success');
+        };
+
+        window.requestDeleteTransaction = function(txId) {
+            const tx = state.transactions.find(t => t.id === txId);
+            if (!tx) return;
+            openConfirmModal('Elimina Movimento', 'Eliminando questa voce verranno ricalcolati i saldi associati. Procedere?', async () => {
+                if (tx.type === 'DEPOSIT' || tx.type === 'WITHDRAW') {
+                    const f = state.friends.find(x => x.id === tx.targetId || x.name === tx.target);
+                    if (f) {
+                        if (tx.type === 'DEPOSIT') f.invested = Math.max(0, f.invested - tx.amount);
+                        else f.invested += tx.amount;
+                    }
+                } else if (tx.type === 'BUY' || tx.type === 'SELL') {
+                    const a = state.assets.find(x => x.id === tx.targetId || x.symbol === tx.target);
+                    if (a && tx.quantity) {
+                        if (tx.type === 'BUY') a.quantity = Math.max(0, a.quantity - tx.quantity);
+                        else a.quantity += tx.quantity;
+                    }
+                }
+                state.transactions = state.transactions.filter(t => t.id !== txId);
+                recordSnapshot();
+                await persistState();
+                renderActiveView();
+                showToast('Movimento eliminato e saldi aggiornati.', 'info');
+            });
+        };
+
+        // ==================== BACKUP JSON & RESET ====================
+        window.exportJSON = function() {
+            if (!state.isAdmin) return;
+            const blob = new Blob([JSON.stringify({
+                members: state.friends,
+                coins: state.assets,
+                transactions: state.transactions,
+                history: state.snapshots
+            }, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cryptocrew-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON esportato.', 'success');
+        };
+
+        window.importJSON = function(event) {
+            if (!state.isAdmin) return;
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const hasNewFmt = Array.isArray(parsed.members) && Array.isArray(parsed.coins);
+                    const hasOldFmt = Array.isArray(parsed.friends) && Array.isArray(parsed.assets);
+                    if (hasNewFmt || hasOldFmt) {
+                        applyLoadedData(parsed);
+                        state.simPrices = {};
+                        syncSimPrices();
+                        await persistState();
+                        renderActiveView();
+                        showToast('Archivio JSON importato.', 'success');
+                    } else {
+                        showToast('Struttura file JSON non valida.', 'error');
+                    }
+                } catch {
+                    showToast('Errore nella lettura del file JSON.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        };
+
+        window.confirmFullReset = async function() {
+            if (!state.isAdmin) return;
+            state.friends = [];
+            state.assets = [];
+            state.transactions = [];
+            state.snapshots = [];
+            state.simPrices = {};
+            state.selectedFriendId = 'ALL';
+            await persistState();
+            renderActiveView();
+            showToast('Portafoglio azzerato completamente.', 'info');
+        };
+
+        // ==================== TOAST ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const styles = {
+                success: 'bg-anthracite border-profit/50 text-ivory',
+                error: 'bg-anthracite border-loss/50 text-loss',
+                info: 'bg-anthracite border-gold/40 text-gold-light'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-md border text-xs sm:text-sm font-medium shadow-2xl fade-in ${styles[type] || styles.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==================== AVVIO ====================
+        window.addEventListener('load', () => {
+            updateAdminUI();
+            switchTab('dashboard');
+            lucide.createIcons();
+            initPersistence();
+        });
+    </script>
+</body>
+</html>
